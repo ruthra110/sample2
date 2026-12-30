@@ -1,31 +1,120 @@
 import 'package:material_ui/material_ui.dart';
 
 abstract final class AppTheme {
-  static const _seed = Color(0xFF5369B1);
+  static const _blue = Color(0xFF2457C5);
+  static const _purple = Color(0xFF6842B8);
+  static const _ink = Color(0xFF17233F);
 
-  static ThemeData get light => ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: _seed),
-        scaffoldBackgroundColor: const Color(0xFFF6F7FC),
-        cardTheme: const CardThemeData(
-          elevation: 0,
+  static const _textTheme = TextTheme(
+    displaySmall: TextStyle(
+      fontSize: 36,
+      height: 1.15,
+      fontWeight: FontWeight.w700,
+    ),
+    headlineMedium: TextStyle(
+      fontSize: 32,
+      height: 1.2,
+      fontWeight: FontWeight.w700,
+    ),
+    headlineSmall: TextStyle(
+      fontSize: 28,
+      height: 1.2,
+      fontWeight: FontWeight.w700,
+    ),
+    titleLarge: TextStyle(
+      fontSize: 24,
+      height: 1.25,
+      fontWeight: FontWeight.w700,
+    ),
+    titleMedium: TextStyle(
+      fontSize: 21,
+      height: 1.3,
+      fontWeight: FontWeight.w600,
+    ),
+    bodyLarge: TextStyle(fontSize: 20, height: 1.45),
+    bodyMedium: TextStyle(fontSize: 18, height: 1.45),
+    labelLarge: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+  );
+
+  static ThemeData get light {
+    final colorScheme =
+        ColorScheme.fromSeed(
+          seedColor: _blue,
+          brightness: Brightness.light,
+        ).copyWith(
+          primary: _blue,
+          secondary: _purple,
+          surface: Colors.white,
+          onSurface: _ink,
+          onSurfaceVariant: const Color(0xFF46536B),
+          primaryContainer: const Color(0xFFE7EEFF),
+          onPrimaryContainer: const Color(0xFF15377C),
+          secondaryContainer: const Color(0xFFF0E9FF),
+          onSecondaryContainer: const Color(0xFF38216F),
+        );
+
+    return _buildTheme(
+      colorScheme: colorScheme,
+      backgroundColor: const Color(0xFFF6F8FD),
+      textColor: _ink,
+    );
+  }
+
+  static ThemeData get dark {
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: _blue,
+      brightness: Brightness.dark,
+    ).copyWith(secondary: const Color(0xFFBBA3FF));
+
+    return _buildTheme(
+      colorScheme: colorScheme,
+      backgroundColor: const Color(0xFF111827),
+      textColor: const Color(0xFFF4F6FC),
+    );
+  }
+
+  static ThemeData _buildTheme({
+    required ColorScheme colorScheme,
+    required Color backgroundColor,
+    required Color textColor,
+  }) {
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: colorScheme,
+      scaffoldBackgroundColor: backgroundColor,
+      textTheme: _textTheme.apply(
+        bodyColor: textColor,
+        displayColor: textColor,
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: colorScheme.surface,
+        foregroundColor: colorScheme.onSurface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        toolbarHeight: 76,
+        titleTextStyle: TextStyle(
+          color: colorScheme.onSurface,
+          fontSize: 24,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: colorScheme.surface,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(24)),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(64),
+          textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(20)),
+            borderRadius: BorderRadius.circular(18),
           ),
         ),
-      );
-
-  static ThemeData get dark => ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: _seed,
-          brightness: Brightness.dark,
-        ),
-        cardTheme: const CardThemeData(
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(20)),
-          ),
-        ),
-      );
+      ),
+    );
+  }
 }
