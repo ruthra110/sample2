@@ -4,6 +4,7 @@ import '../../habits/data/habit_entry_storage.dart';
 import '../../habits/presentation/habit_tracker_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../sleep/data/sleep_log_storage.dart';
+import '../../sleep/presentation/sleep_history_screen.dart';
 import '../../sleep/presentation/sleep_log_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -31,6 +32,17 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute<bool>(builder: (_) => const SleepLogScreen()),
     );
     if (saved == true && mounted) {
+      setState(() {
+        _sleepLogs = _sleepLogStorage.load();
+      });
+    }
+  }
+
+  Future<void> _openSleepHistory() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const SleepHistoryScreen()),
+    );
+    if (mounted) {
       setState(() {
         _sleepLogs = _sleepLogStorage.load();
       });
@@ -186,6 +198,13 @@ class _HomeScreenState extends State<HomeScreen> {
           title: 'Log sleep',
           description: 'Record sleep times and nighttime awakenings.',
           onTap: _openSleepLog,
+        ),
+        const SizedBox(height: 14),
+        _QuickActionCard(
+          icon: Icons.history_rounded,
+          title: 'Sleep history',
+          description: 'Review, edit, or remove previous sleep records.',
+          onTap: _openSleepHistory,
         ),
         const SizedBox(height: 14),
         _QuickActionCard(

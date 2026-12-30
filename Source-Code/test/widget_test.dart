@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sleep_pilot/app.dart';
+import 'package:sleep_pilot/features/sleep/data/sleep_log_storage.dart';
 
 void main() {
   Future<void> openWelcomePage(WidgetTester tester) async {
@@ -142,6 +143,56 @@ void main() {
     expect(find.text('1 of 7 nights logged'), findsOneWidget);
     expect(find.text('Average this week: 8h 0m'), findsOneWidget);
     expect(find.text('2 nighttime awakenings this week'), findsOneWidget);
+  });
+
+  testWidgets('Sleep history entries can be edited and deleted', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = SleepLogStorage();
+    final wakeUpDate = DateTime.now().subtract(const Duration(days: 2));
+    final wakeUp = DateTime(
+      wakeUpDate.year,
+      wakeUpDate.month,
+      wakeUpDate.day,
+      6,
+    );
+    await storage.save(
+      SleepLog(
+        bedtime: wakeUp.subtract(const Duration(hours: 7)),
+        wakeUp: wakeUp,
+        disturbanceCount: 1,
+        disturbanceTypes: const ['noise'],
+      ),
+    );
+
+    await openWelcomePage(tester);
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Sleep history'), 250);
+    await tester.tap(find.text('Sleep history'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('7h 0m of sleep'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('sleep-history-edit-0')));
+    await tester.pumpAndSettle();
+    expect(find.text('Update your sleep record'), findsOneWidget);
+    final awakenings = find.byKey(const Key('sleep-log-disturbances'));
+    await tester.ensureVisible(awakenings);
+    await tester.enterText(awakenings, '3');
+    final saveChanges = find.byKey(const Key('sleep-log-save'));
+    await tester.ensureVisible(saveChanges);
+    await tester.tap(saveChanges);
+    await tester.pumpAndSettle();
+    expect(find.text('3 night wakings'), findsOneWidget);
+    expect((await storage.load()).single.disturbanceCount, 3);
+
+    await tester.tap(find.byKey(const Key('sleep-history-delete-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sleep-history-confirm-delete')));
+    await tester.pumpAndSettle();
+    expect(find.text('No sleep records yet'), findsOneWidget);
+    expect(await storage.load(), isEmpty);
   });
 
   testWidgets('Profile details can be edited and saved locally', (

@@ -96,13 +96,35 @@ class SleepLogStorage {
 
   Future<void> save(SleepLog log) async {
     final logs = await load();
+    logs.removeWhere((existing) => _sameDate(existing.wakeUp, log.wakeUp));
+    logs.add(log);
+    await _saveLogs(logs);
+  }
+
+  Future<void> update(SleepLog original, SleepLog updated) async {
+    final logs = await load();
     logs.removeWhere(
       (existing) =>
-          existing.wakeUp.year == log.wakeUp.year &&
-          existing.wakeUp.month == log.wakeUp.month &&
-          existing.wakeUp.day == log.wakeUp.day,
+          _sameDate(existing.wakeUp, original.wakeUp) ||
+          _sameDate(existing.wakeUp, updated.wakeUp),
     );
-    logs.add(log);
+    logs.add(updated);
+    await _saveLogs(logs);
+  }
+
+  Future<void> delete(SleepLog log) async {
+    final logs = await load();
+    logs.removeWhere((existing) => _sameDate(existing.wakeUp, log.wakeUp));
+    await _saveLogs(logs);
+  }
+
+  bool _sameDate(DateTime left, DateTime right) {
+    return left.year == right.year &&
+        left.month == right.month &&
+        left.day == right.day;
+  }
+
+  Future<void> _saveLogs(List<SleepLog> logs) async {
     logs.sort((left, right) => right.wakeUp.compareTo(left.wakeUp));
 
     final preferences = await SharedPreferences.getInstance();
@@ -111,7 +133,7 @@ class SleepLogStorage {
       jsonEncode(logs.map((entry) => entry.toJson()).toList()),
     );
     if (!saved) {
-      throw StateError('The sleep log could not be saved on this device.');
+      throw StateError('Sleep records could not be updated on this device.');
     }
   }
 }

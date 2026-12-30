@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../data/sleep_log_storage.dart';
 
 class SleepLogScreen extends StatefulWidget {
-  const SleepLogScreen({super.key});
+  const SleepLogScreen({super.key, this.existingLog});
+
+  final SleepLog? existingLog;
 
   @override
   State<SleepLogScreen> createState() => _SleepLogScreenState();
@@ -22,6 +24,20 @@ class _SleepLogScreenState extends State<SleepLogScreen> {
   TimeOfDay _selectedWakeUp = const TimeOfDay(hour: 6, minute: 30);
   bool _isSaving = false;
   String? _durationError;
+
+  @override
+  void initState() {
+    super.initState();
+    final log = widget.existingLog;
+    if (log != null) {
+      _wakeUpDate = DateUtils.dateOnly(log.wakeUp);
+      _selectedBedtime = TimeOfDay.fromDateTime(log.bedtime);
+      _selectedWakeUp = TimeOfDay.fromDateTime(log.wakeUp);
+      _disturbanceController.text = log.disturbanceCount.toString();
+      _selectedDisturbances.addAll(log.disturbanceTypes);
+      _disturbanceNotesController.text = log.disturbanceNotes;
+    }
+  }
 
   DateTime _dateAtTime(DateTime date, TimeOfDay time) {
     return DateTime(date.year, date.month, date.day, time.hour, time.minute);
@@ -81,15 +97,19 @@ class _SleepLogScreenState extends State<SleepLogScreen> {
 
     setState(() => _isSaving = true);
     try {
-      await _storage.save(
-        SleepLog(
-          bedtime: bedtime,
-          wakeUp: wakeUp,
-          disturbanceCount: int.parse(_disturbanceController.text),
-          disturbanceTypes: _selectedDisturbances.toList(),
-          disturbanceNotes: _disturbanceNotesController.text.trim(),
-        ),
+      final updatedLog = SleepLog(
+        bedtime: bedtime,
+        wakeUp: wakeUp,
+        disturbanceCount: int.parse(_disturbanceController.text),
+        disturbanceTypes: _selectedDisturbances.toList(),
+        disturbanceNotes: _disturbanceNotesController.text.trim(),
       );
+      final originalLog = widget.existingLog;
+      if (originalLog == null) {
+        await _storage.save(updatedLog);
+      } else {
+        await _storage.update(originalLog, updatedLog);
+      }
       if (mounted) Navigator.of(context).pop(true);
     } on PlatformException catch (error) {
       if (mounted) {
@@ -147,7 +167,9 @@ class _SleepLogScreenState extends State<SleepLogScreen> {
     final colors = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Log sleep')),
+      appBar: AppBar(
+        title: Text(widget.existingLog == null ? 'Log sleep' : 'Edit sleep'),
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -160,7 +182,9 @@ class _SleepLogScreenState extends State<SleepLogScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'How did you sleep?',
+                      widget.existingLog == null
+                          ? 'How did you sleep?'
+                          : 'Update your sleep record',
                       style: theme.textTheme.headlineMedium,
                     ),
                     const SizedBox(height: 10),
@@ -308,7 +332,13 @@ class _SleepLogScreenState extends State<SleepLogScreen> {
                                 ),
                               )
                             : const Icon(Icons.save_outlined),
-                        label: Text(_isSaving ? 'Saving' : 'Save sleep log'),
+                        label: Text(
+                          _isSaving
+                              ? 'Saving'
+                              : widget.existingLog == null
+                              ? 'Save sleep log'
+                              : 'Save changes',
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),
