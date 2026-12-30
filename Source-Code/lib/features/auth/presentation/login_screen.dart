@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sleep_pilot/core/accessibility/voice_assistance_button.dart';
 
 import 'auth_validators.dart';
 import 'forgot_password_screen.dart';
@@ -45,7 +46,15 @@ class _LoginScreenState extends State<LoginScreen> {
     final colors = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Log in')),
+      appBar: AppBar(
+        title: const Text('Log in'),
+        actions: [
+          const VoiceAssistanceButton(
+            text:
+                'Log in. Enter your email address and password, or choose forgot password. Authentication is not connected and your details are not sent.',
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

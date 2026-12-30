@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sleep_pilot/core/accessibility/voice_assistance_button.dart';
 
 import '../domain/sleep_tip_content.dart';
 
@@ -12,7 +13,15 @@ class SleepTipsScreen extends StatelessWidget {
     final tip = SleepTipContent.tipForDate(DateTime.now());
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Sleep tips & routine')),
+      appBar: AppBar(
+        title: const Text('Sleep tips & routine'),
+        actions: [
+          VoiceAssistanceButton(
+            text:
+                'Tip of the day: ${tip.title}. ${tip.description} Bedtime routine: ${SleepTipContent.bedtimeRoutine.map((step) => '${step.title}. ${step.description}').join(' ')}',
+          ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),

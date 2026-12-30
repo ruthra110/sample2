@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sleep_pilot/core/accessibility/voice_assistance_button.dart';
 
 import '../../auth/presentation/auth_validators.dart';
 import '../data/profile_storage.dart';
@@ -415,7 +416,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+      appBar: AppBar(
+        title: const Text('Profile'),
+        actions: [
+          const VoiceAssistanceButton(
+            text:
+                'Profile. View or edit your personal details and profile photo.',
+          ),
+        ],
+      ),
       body: SafeArea(
         child: FutureBuilder<UserProfile>(
           future: _profileFuture,

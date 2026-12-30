@@ -73,6 +73,71 @@ abstract final class AppTheme {
     );
   }
 
+  static ThemeData get highContrastLight {
+    const black = Color(0xFF000000);
+    final base = light;
+    final colorScheme = base.colorScheme.copyWith(
+      primary: const Color(0xFF00266B),
+      onPrimary: Colors.white,
+      secondary: const Color(0xFF3B075F),
+      onSecondary: Colors.white,
+      surface: Colors.white,
+      onSurface: black,
+      onSurfaceVariant: const Color(0xFF202020),
+      outline: black,
+      outlineVariant: const Color(0xFF454545),
+      primaryContainer: Colors.white,
+      onPrimaryContainer: const Color(0xFF00266B),
+      secondaryContainer: Colors.white,
+      onSecondaryContainer: const Color(0xFF3B075F),
+    );
+    return _withHighContrast(base, colorScheme, Colors.white, black);
+  }
+
+  static ThemeData get highContrastDark {
+    const white = Color(0xFFFFFFFF);
+    final base = dark;
+    final colorScheme = base.colorScheme.copyWith(
+      primary: const Color(0xFFD8E1FF),
+      onPrimary: const Color(0xFF000000),
+      secondary: const Color(0xFFEAD8FF),
+      onSecondary: const Color(0xFF000000),
+      surface: const Color(0xFF000000),
+      onSurface: white,
+      onSurfaceVariant: const Color(0xFFF2F2F2),
+      outline: white,
+      outlineVariant: const Color(0xFFCCCCCC),
+      primaryContainer: const Color(0xFF111D38),
+      onPrimaryContainer: white,
+      secondaryContainer: const Color(0xFF2A153D),
+      onSecondaryContainer: white,
+    );
+    return _withHighContrast(base, colorScheme, const Color(0xFF000000), white);
+  }
+
+  static ThemeData _withHighContrast(
+    ThemeData base,
+    ColorScheme colorScheme,
+    Color backgroundColor,
+    Color borderColor,
+  ) {
+    return base.copyWith(
+      colorScheme: colorScheme,
+      scaffoldBackgroundColor: backgroundColor,
+      dividerColor: borderColor,
+      cardTheme: base.cardTheme.copyWith(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(color: borderColor, width: 1.5),
+        ),
+      ),
+      appBarTheme: base.appBarTheme.copyWith(
+        backgroundColor: backgroundColor,
+        foregroundColor: colorScheme.onSurface,
+      ),
+    );
+  }
+
   static ThemeData _buildTheme({
     required ColorScheme colorScheme,
     required Color backgroundColor,

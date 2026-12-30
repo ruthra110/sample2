@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sleep_pilot/core/accessibility/voice_assistance_button.dart';
 
 import '../../habits/data/habit_entry_storage.dart';
 import '../../habits/presentation/habit_tracker_screen.dart';
 import '../../insights/presentation/sleep_insights_screen.dart';
 import '../../notifications/presentation/notification_settings_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
+import '../../accessibility/presentation/accessibility_settings_screen.dart';
 import '../../sleep/data/sleep_log_storage.dart';
 import '../../sleep/presentation/sleep_history_screen.dart';
 import '../../sleep/presentation/sleep_log_screen.dart';
@@ -82,6 +84,14 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => const NotificationSettingsScreen(),
+      ),
+    );
+  }
+
+  void _openAccessibilitySettings() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const AccessibilitySettingsScreen(),
       ),
     );
   }
@@ -284,6 +294,14 @@ class _HomeScreenState extends State<HomeScreen> {
           description: 'Set bedtime, wake-up, and daily tip reminders.',
           onTap: _openNotificationSettings,
         ),
+        const SizedBox(height: 14),
+        _QuickActionCard(
+          key: const Key('home-accessibility-settings'),
+          icon: Icons.accessibility_new_rounded,
+          title: 'Accessibility',
+          description: 'Adjust text size, contrast, and voice assistance.',
+          onTap: _openAccessibilitySettings,
+        ),
         const SizedBox(height: 28),
         Text('Small steps for better rest', style: theme.textTheme.titleLarge),
         const SizedBox(height: 14),
@@ -322,6 +340,10 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         title: const Text('Sleep Pilot'),
         actions: [
+          const VoiceAssistanceButton(
+            text:
+                'Sleep Pilot dashboard. Review your latest sleep, weekly progress, and daily habits. Use the large quick action cards to reach sleep logging, history, reports, insights, tips, and settings.',
+          ),
           IconButton(
             tooltip: 'Profile',
             onPressed: _openProfile,

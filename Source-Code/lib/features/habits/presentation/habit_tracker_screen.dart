@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sleep_pilot/core/accessibility/voice_assistance_button.dart';
 
 import '../data/habit_entry_storage.dart';
 
@@ -227,7 +228,15 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
     final colors = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Habit tracker')),
+      appBar: AppBar(
+        title: const Text('Habit tracker'),
+        actions: [
+          const VoiceAssistanceButton(
+            text:
+                'Daily habit tracker. Record coffee, exercise, daytime naps, and mobile use for the selected date.',
+          ),
+        ],
+      ),
       body: SafeArea(
         child: FutureBuilder<List<HabitEntry>>(
           future: _entriesFuture,

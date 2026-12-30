@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sleep_pilot/core/accessibility/voice_assistance_button.dart';
 
 import '../../sleep/data/sleep_log_storage.dart';
 
@@ -28,7 +29,15 @@ class WeeklyReportScreen extends StatelessWidget {
         : Duration(minutes: totalMinutes ~/ loggedEntries.length);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Weekly report')),
+      appBar: AppBar(
+        title: const Text('Weekly report'),
+        actions: [
+          const VoiceAssistanceButton(
+            text:
+                'Weekly sleep report. View sleep duration for each of the seven days and compare bedtime-to-wake-up intervals.',
+          ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),

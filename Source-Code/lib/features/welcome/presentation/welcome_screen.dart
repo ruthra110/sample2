@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sleep_pilot/core/accessibility/voice_assistance_button.dart';
 
 import '../../auth/presentation/login_screen.dart';
 import '../../home/presentation/home_screen.dart';
@@ -30,6 +31,13 @@ class WelcomeScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(28, 36, 28, 32),
               children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: VoiceAssistanceButton(
+                    text:
+                        'Welcome to Sleep Pilot. Get started to explore sleep tracking, or log in to view the login form.',
+                  ),
+                ),
                 Center(
                   child: Container(
                     width: 116,

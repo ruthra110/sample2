@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sleep_pilot/core/accessibility/voice_assistance_button.dart';
 
 import '../data/sleep_log_storage.dart';
 import 'sleep_log_screen.dart';
@@ -155,7 +156,15 @@ class _SleepHistoryScreenState extends State<SleepHistoryScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Sleep history')),
+      appBar: AppBar(
+        title: const Text('Sleep history'),
+        actions: [
+          const VoiceAssistanceButton(
+            text:
+                'Sleep history. Review your saved sleep records. Each record has options to edit or delete it.',
+          ),
+        ],
+      ),
       body: SafeArea(
         child: FutureBuilder<List<SleepLog>>(
           future: _logs,

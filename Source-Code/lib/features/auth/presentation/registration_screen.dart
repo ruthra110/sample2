@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sleep_pilot/core/accessibility/voice_assistance_button.dart';
 
 import 'auth_validators.dart';
 
@@ -39,7 +40,15 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     final colors = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Create account')),
+      appBar: AppBar(
+        title: const Text('Create account'),
+        actions: [
+          const VoiceAssistanceButton(
+            text:
+                'Create account. Enter your name, age, email, phone number, and password. Account creation is not connected and your details are not sent.',
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

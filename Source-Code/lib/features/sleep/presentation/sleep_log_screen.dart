@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sleep_pilot/core/accessibility/voice_assistance_button.dart';
 
 import '../data/sleep_log_storage.dart';
 
@@ -169,6 +170,12 @@ class _SleepLogScreenState extends State<SleepLogScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.existingLog == null ? 'Log sleep' : 'Edit sleep'),
+        actions: [
+          VoiceAssistanceButton(
+            text:
+                '${widget.existingLog == null ? 'Log sleep' : 'Edit sleep'}. Choose a wake-up date, bedtime, wake-up time, and record any nighttime wakings or disturbances. Save when finished.',
+          ),
+        ],
       ),
       body: SafeArea(
         child: Center(

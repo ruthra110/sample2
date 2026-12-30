@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sleep_pilot/core/accessibility/voice_assistance_button.dart';
 
 import '../../habits/data/habit_entry_storage.dart';
 import '../../sleep/data/sleep_log_storage.dart';
@@ -210,7 +211,15 @@ class _SleepInsightsScreenState extends State<SleepInsightsScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Sleep insights')),
+      appBar: AppBar(
+        title: const Text('Sleep insights'),
+        actions: [
+          const VoiceAssistanceButton(
+            text:
+                'Sleep insights. Review general prompts about recent sleep duration, schedule regularity, and recorded habits. These are not a medical assessment.',
+          ),
+        ],
+      ),
       body: SafeArea(
         child:
             FutureBuilder<

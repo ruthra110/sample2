@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sleep_pilot/core/accessibility/voice_assistance_button.dart';
 
 import 'auth_validators.dart';
 
@@ -30,7 +31,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final colors = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Reset password')),
+      appBar: AppBar(
+        title: const Text('Reset password'),
+        actions: [
+          const VoiceAssistanceButton(
+            text:
+                'Reset password. Enter your email address. Password reset is not connected and no email will be sent.',
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

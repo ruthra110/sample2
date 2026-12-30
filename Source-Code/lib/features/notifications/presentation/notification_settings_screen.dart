@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sleep_pilot/core/accessibility/voice_assistance_button.dart';
 
 import '../data/reminder_settings_storage.dart';
 import '../data/sleep_notification_service.dart';
@@ -247,7 +248,15 @@ class _NotificationSettingsScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifications')),
+      appBar: AppBar(
+        title: const Text('Notifications'),
+        actions: [
+          const VoiceAssistanceButton(
+            text:
+                'Notification settings. Turn on bedtime, wake-up, or daily sleep tip reminders, then choose the time for each.',
+          ),
+        ],
+      ),
       body: SafeArea(
         child: FutureBuilder<SleepReminderSettings>(
           future: _settingsFuture,
