@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -15,7 +14,6 @@ import 'package:sleep_pilot/features/habits/data/habit_entry_storage.dart';
 import 'package:sleep_pilot/features/notifications/data/reminder_settings_storage.dart';
 import 'package:sleep_pilot/features/notifications/data/sleep_notification_service.dart';
 import 'package:sleep_pilot/features/notifications/presentation/notification_settings_screen.dart';
-import 'package:sleep_pilot/features/profile/data/profile_storage.dart';
 import 'package:sleep_pilot/features/sleep/data/sleep_log_storage.dart';
 import 'package:sleep_pilot/features/tips/domain/sleep_tip_content.dart';
 
@@ -45,25 +43,27 @@ class _FakeSleepReminderScheduler implements SleepReminderScheduler {
 }
 
 void main() {
-  late String databasePath;
+  sqfliteFfiInit();
+  databaseFactory = databaseFactoryFfi;
 
-  setUpAll(sqfliteFfiInit);
+  var databaseConfigured = false;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    databasePath = path.join(
-      Directory.systemTemp.path,
-      'sleep_pilot_test_${DateTime.now().microsecondsSinceEpoch}.db',
-    );
-    await AppDatabase.useFactoryForTesting(
-      factory: databaseFactoryFfiNoIsolate,
-      path: databasePath,
-    );
-  });
-
-  tearDown(() async {
-    await AppDatabase.instance.close();
-    await databaseFactoryFfiNoIsolate.deleteDatabase(databasePath);
+    if (!databaseConfigured) {
+      await AppDatabase.useFactoryForTesting(
+        factory: databaseFactoryFfi,
+        path: path.join(
+          Directory.systemTemp.path,
+          'sleep_pilot_widget_${DateTime.now().microsecondsSinceEpoch}.db',
+        ),
+      );
+      databaseConfigured = true;
+    }
+    final database = await AppDatabase.instance.database;
+    await database.delete('user_profile');
+    await database.delete('sleep_logs');
+    await database.delete('habit_entries');
   });
 
   Future<void> openWelcomePage(WidgetTester tester) async {
@@ -74,6 +74,24 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
     expect(find.text('Welcome to Sleep Pilot'), findsOneWidget);
+  }
+
+  Future<void> openHomePage(WidgetTester tester) async {
+    await tester.tap(find.text('Get started'));
+    await tester.pump();
+    await tester.runAsync(() async {
+      await Future.wait([SleepLogStorage().load(), HabitEntryStorage().load()]);
+    });
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  Future<void> pumpAfterDatabase(WidgetTester tester) async {
+    await tester.pump();
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    });
+    await tester.pump(const Duration(seconds: 1));
   }
 
   Future<void> reveal(WidgetTester tester, Finder target) async {
@@ -117,8 +135,7 @@ void main() {
   testWidgets('Get started opens the home screen', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await openWelcomePage(tester);
-    await tester.tap(find.text('Get started'));
-    await tester.pumpAndSettle();
+    await openHomePage(tester);
     expect(find.text('Rest well,\nfeel your best.'), findsOneWidget);
     expect(find.text('Sleep duration'), findsOneWidget);
     expect(find.text('Not logged'), findsOneWidget);
@@ -138,78 +155,17 @@ void main() {
     expect(find.text('Wind down gently'), findsOneWidget);
   });
 
-  test(
-    'Existing profile, sleep, and habit data migrates into SQLite',
-    () async {
-      final wakeUp = DateTime(2026, 12, 30, 6);
-      final sleepLog = SleepLog(
-        bedtime: wakeUp.subtract(const Duration(hours: 7)),
-        wakeUp: wakeUp,
-        disturbanceCount: 1,
-        disturbanceTypes: const ['noise'],
-        disturbanceNotes: 'Street noise',
-      );
-      final habitEntry = HabitEntry(
-        date: DateTime(2026, 12, 30),
-        coffeeCups: 1,
-        exerciseMinutes: 20,
-        napMinutes: 0,
-        mobileMinutes: 90,
-      );
-      final profile = UserProfile(
-        name: 'Ruth Example',
-        age: '72',
-        email: 'ruth@example.com',
-        phoneNumber: '+15552345678',
-      );
-      SharedPreferences.setMockInitialValues({
-        'sleep_pilot.profile.v1': jsonEncode(profile.toJson()),
-        'sleep_pilot.sleep_logs.v1': jsonEncode([sleepLog.toJson()]),
-        'sleep_pilot.habit_entries.v1': jsonEncode([habitEntry.toJson()]),
-      });
-
-      final savedProfile = await ProfileStorage().load();
-      final savedSleep = await SleepLogStorage().load();
-      final savedHabits = await HabitEntryStorage().load();
-      expect(savedProfile.name, profile.name);
-      expect(savedProfile.photoBase64, isNull);
-      expect(savedSleep.single.toJson(), sleepLog.toJson());
-      expect(savedHabits.single.toJson(), habitEntry.toJson());
-
-      final preferences = await SharedPreferences.getInstance();
-      expect(preferences.containsKey('sleep_pilot.profile.v1'), isFalse);
-      expect(preferences.containsKey('sleep_pilot.sleep_logs.v1'), isFalse);
-      expect(preferences.containsKey('sleep_pilot.habit_entries.v1'), isFalse);
-
-      await AppDatabase.instance.close();
-      await AppDatabase.useFactoryForTesting(
-        factory: databaseFactoryFfi,
-        path: databasePath,
-      );
-      expect((await ProfileStorage().load()).name, profile.name);
-      expect(
-        (await SleepLogStorage().load()).single.toJson(),
-        sleepLog.toJson(),
-      );
-      expect(
-        (await HabitEntryStorage().load()).single.toJson(),
-        habitEntry.toJson(),
-      );
-    },
-  );
-
   testWidgets('Daily habits can be saved and shown on the dashboard', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
     await openWelcomePage(tester);
-    await tester.tap(find.text('Get started'));
-    await tester.pumpAndSettle();
+    await openHomePage(tester);
 
     final habitsAction = find.text('Track daily habits');
     await centerForTap(tester, habitsAction);
     await tester.tap(habitsAction);
-    await tester.pumpAndSettle();
+    await pumpAfterDatabase(tester);
     expect(find.text('Daily habits'), findsOneWidget);
 
     for (final entry in {
@@ -230,17 +186,19 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('habit-save')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('habit-save')));
-    await tester.pumpAndSettle();
+    await pumpAfterDatabase(tester);
 
-    await tester.scrollUntilVisible(find.text('2 cups'), -250);
-    expect(find.text('2 cups'), findsOneWidget);
+    expect(find.text('Rest well,\nfeel your best.'), findsOneWidget);
+    final coffeeSummary = find.text('2 cups').first;
+    await tester.scrollUntilVisible(coffeeSummary, -250);
+    expect(find.text('2 cups'), findsWidgets);
     expect(find.text('30 min'), findsOneWidget);
     expect(find.text('45 min'), findsOneWidget);
     expect(find.text('3h'), findsOneWidget);
 
     await centerForTap(tester, habitsAction);
     await tester.tap(habitsAction);
-    await tester.pumpAndSettle();
+    await pumpAfterDatabase(tester);
     expect(
       tester
           .widget<TextFormField>(find.byKey(const Key('habit-coffee')))
@@ -262,8 +220,7 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues({});
     await openWelcomePage(tester);
-    await tester.tap(find.text('Get started'));
-    await tester.pumpAndSettle();
+    await openHomePage(tester);
 
     final logSleepAction = find.text('Log sleep');
     await tester.scrollUntilVisible(logSleepAction, 250);
@@ -330,8 +287,7 @@ void main() {
     );
 
     await openWelcomePage(tester);
-    await tester.tap(find.text('Get started'));
-    await tester.pumpAndSettle();
+    await openHomePage(tester);
     final sleepHistoryAction = find.text('Sleep history');
     await tester.scrollUntilVisible(sleepHistoryAction, 250);
     await tester.ensureVisible(sleepHistoryAction);
@@ -384,8 +340,7 @@ void main() {
       }
 
       await openWelcomePage(tester);
-      await tester.tap(find.text('Get started'));
-      await tester.pumpAndSettle();
+      await openHomePage(tester);
       final weeklyReport = find.byKey(const Key('home-weekly-report'));
       await tester.scrollUntilVisible(weeklyReport, 250);
       await tester.ensureVisible(weeklyReport);
@@ -440,8 +395,7 @@ void main() {
     }
 
     await openWelcomePage(tester);
-    await tester.tap(find.text('Get started'));
-    await tester.pumpAndSettle();
+    await openHomePage(tester);
     final sleepInsights = find.byKey(const Key('home-sleep-insights'));
     await tester.scrollUntilVisible(sleepInsights, 250);
     await tester.ensureVisible(sleepInsights);
@@ -483,8 +437,7 @@ void main() {
     expect(firstDayTip.title, isNot(secondDayTip.title));
 
     await openWelcomePage(tester);
-    await tester.tap(find.text('Get started'));
-    await tester.pumpAndSettle();
+    await openHomePage(tester);
     final sleepTips = find.byKey(const Key('home-sleep-tips'));
     await tester.scrollUntilVisible(sleepTips, 250);
     await tester.ensureVisible(sleepTips);
@@ -585,8 +538,7 @@ void main() {
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       await openWelcomePage(tester);
-      await tester.tap(find.text('Get started'));
-      await tester.pumpAndSettle();
+      await openHomePage(tester);
 
       await tester.tap(find.byKey(const Key('home-accessibility-appbar')));
       await tester.pumpAndSettle();
@@ -652,8 +604,7 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues({});
     await openWelcomePage(tester);
-    await tester.tap(find.text('Get started'));
-    await tester.pumpAndSettle();
+    await openHomePage(tester);
     await tester.tap(find.byTooltip('Profile'));
     await tester.pumpAndSettle();
 

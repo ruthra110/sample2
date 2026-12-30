@@ -9,18 +9,7 @@ import '../../features/sleep/data/sleep_log.dart';
 import 'legacy_storage_keys.dart';
 
 class LegacyPreferencesMigrator {
-  static const _migrationKey = 'legacy_shared_preferences_v1';
-
-  static Future<void> migrate(Database database) async {
-    final completed = await database.query(
-      'app_metadata',
-      columns: ['value'],
-      where: 'key = ?',
-      whereArgs: [_migrationKey],
-      limit: 1,
-    );
-    if (completed.isNotEmpty) return;
-
+  static Future<void> migrate(DatabaseExecutor database) async {
     final preferences = await SharedPreferences.getInstance();
     final profileJson = preferences.getString(LegacyStorageKeys.profile);
     final sleepLogsJson = preferences.getString(LegacyStorageKeys.sleepLogs);
@@ -38,22 +27,31 @@ class LegacyPreferencesMigrator {
         ? const <HabitEntry>[]
         : _decodeList(habitEntriesJson, HabitEntry.fromJson);
 
-    await database.transaction((transaction) async {
-      if (profile != null) {
-        await transaction.insert('user_profile', profile.toDatabaseRow());
-      }
-      for (final log in sleepLogs) {
-        await transaction.insert('sleep_logs', log.toDatabaseRow());
-      }
-      for (final entry in habitEntries) {
-        await transaction.insert('habit_entries', entry.toDatabaseRow());
-      }
-      await transaction.insert('app_metadata', {
-        'key': _migrationKey,
-        'value': 'complete',
-      });
-    });
+    if (profile != null) {
+      await database.insert(
+        'user_profile',
+        profile.toDatabaseRow(),
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
+    for (final log in sleepLogs) {
+      await database.insert(
+        'sleep_logs',
+        log.toDatabaseRow(),
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
+    for (final entry in habitEntries) {
+      await database.insert(
+        'habit_entries',
+        entry.toDatabaseRow(),
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
+  }
 
+  static Future<void> removeLegacyKeys() async {
+    final preferences = await SharedPreferences.getInstance();
     for (final key in LegacyStorageKeys.all) {
       if (preferences.containsKey(key)) await preferences.remove(key);
     }

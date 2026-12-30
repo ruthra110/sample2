@@ -31,11 +31,42 @@ class AppDatabase {
         databasePath ?? path.join(await getDatabasesPath(), 'sleep_pilot.db');
     final database = await (factory ?? databaseFactory).openDatabase(
       resolvedPath,
-      options: OpenDatabaseOptions(version: 1, onCreate: _createSchema),
+      options: OpenDatabaseOptions(
+        version: 2,
+        onCreate: (database, version) async {
+          await _createSchema(database);
+        },
+        onUpgrade: (database, oldVersion, newVersion) async {
+          if (oldVersion < 2) {
+            await database.execute('''
+              CREATE TABLE storage_metadata (
+                key TEXT PRIMARY KEY NOT NULL,
+                value TEXT NOT NULL
+              )
+            ''');
+          }
+        },
+      ),
     );
 
     try {
-      await LegacyPreferencesMigrator.migrate(database);
+      await database.transaction((transaction) async {
+        final migration = await transaction.query(
+          'storage_metadata',
+          columns: ['key'],
+          where: 'key = ?',
+          whereArgs: ['legacy_preferences_migrated'],
+          limit: 1,
+        );
+        if (migration.isNotEmpty) return;
+
+        await LegacyPreferencesMigrator.migrate(transaction);
+        await transaction.insert('storage_metadata', {
+          'key': 'legacy_preferences_migrated',
+          'value': 'true',
+        });
+      });
+      await LegacyPreferencesMigrator.removeLegacyKeys();
       return database;
     } catch (_) {
       await database.close();
@@ -43,13 +74,7 @@ class AppDatabase {
     }
   }
 
-  Future<void> _createSchema(Database database, int version) async {
-    await database.execute('''
-      CREATE TABLE app_metadata (
-        key TEXT PRIMARY KEY NOT NULL,
-        value TEXT NOT NULL
-      )
-    ''');
+  Future<void> _createSchema(Database database) async {
     await database.execute('''
       CREATE TABLE user_profile (
         profile_id INTEGER PRIMARY KEY CHECK (profile_id = 1),
@@ -77,6 +102,12 @@ class AppDatabase {
         exercise_minutes INTEGER NOT NULL CHECK (exercise_minutes >= 0),
         nap_minutes INTEGER NOT NULL CHECK (nap_minutes >= 0),
         mobile_minutes INTEGER NOT NULL CHECK (mobile_minutes >= 0)
+      )
+    ''');
+    await database.execute('''
+      CREATE TABLE storage_metadata (
+        key TEXT PRIMARY KEY NOT NULL,
+        value TEXT NOT NULL
       )
     ''');
   }
