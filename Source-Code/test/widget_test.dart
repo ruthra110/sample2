@@ -53,7 +53,7 @@ void main() {
     for (final entry in {
       'habit-coffee': '2',
       'habit-exercise': '30',
-      'habit-naps': '45',
+      'habit-nap': '45',
       'habit-mobile': '180',
     }.entries) {
       final field = find.byKey(Key(entry.key));
