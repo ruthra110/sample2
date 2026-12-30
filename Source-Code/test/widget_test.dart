@@ -92,12 +92,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
   }
 
-  Future<void> pumpAfterDatabase(WidgetTester tester) async {
-    await tester.pump();
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 500));
-    });
-    await tester.pumpAndSettle();
+  Future<void> waitForWidget(WidgetTester tester, Finder finder) async {
+    for (var attempt = 0; attempt < 30; attempt++) {
+      if (finder.evaluate().isNotEmpty) return;
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    throw StateError('Expected screen content did not appear.');
   }
 
   Future<void> reveal(WidgetTester tester, Finder target) async {
@@ -171,7 +174,7 @@ void main() {
     final habitsAction = find.text('Track daily habits');
     await centerForTap(tester, habitsAction);
     await tester.tap(habitsAction);
-    await pumpAfterDatabase(tester);
+    await waitForWidget(tester, find.text('Daily habits'));
     expect(find.text('Daily habits'), findsOneWidget);
 
     for (final entry in {
@@ -194,17 +197,31 @@ void main() {
     await tester.tap(find.byKey(const Key('habit-save')));
     await tester.pump();
     await tester.runAsync(() async {
-      await HabitEntryStorage().load();
+      for (var attempt = 0; attempt < 100; attempt++) {
+        final entries = await HabitEntryStorage().load();
+        if (entries.any(
+          (entry) =>
+              entry.coffeeCups == 2 &&
+              entry.exerciseMinutes == 30 &&
+              entry.napMinutes == 45 &&
+              entry.mobileMinutes == 180,
+        )) {
+          return;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      throw StateError('Saved habit entry did not appear in SQLite.');
     });
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.runAsync(() async {
-      await HabitEntryStorage().load();
-    });
-    await tester.pump(const Duration(milliseconds: 500));
-
-    print(
-      'tracker=${find.text('Daily habits').evaluate().length}, home=${find.text('Rest well,\\nfeel your best.').evaluate().length}, coffee=${find.text('2 cups').evaluate().length}, exercise=${find.text('30 min').evaluate().length}',
+    final homeScrollable = find.byType(Scrollable).first;
+    tester.state<ScrollableState>(homeScrollable).position.jumpTo(0);
+    await tester.pump();
+    await tester.scrollUntilVisible(
+      find.text('Today’s habits'),
+      250,
+      scrollable: homeScrollable,
     );
+    await waitForWidget(tester, find.text('2 cups'));
+
     final coffeeSummary = find.text('2 cups').first;
     await tester.ensureVisible(coffeeSummary);
     await tester.pump();
