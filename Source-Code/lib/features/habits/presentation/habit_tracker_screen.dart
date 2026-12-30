@@ -102,17 +102,14 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
     setState(() => _isSaving = true);
     try {
       await _storage.save(entry);
-      print('habit screen insert returned');
       if (!mounted) return;
       final entries = await _storage.load();
-      print('habit screen reload returned');
       if (!mounted) return;
       setState(() {
         _entries = entries;
         _entriesFuture = Future.value(entries);
       });
       widget.onSaved?.call();
-      print('habit screen pop');
       Navigator.of(context).pop(true);
     } on PlatformException catch (error) {
       if (mounted) {
