@@ -25,6 +25,7 @@ The app uses Flutter's Material widgets and `shared_preferences` for local
 preferences and sleep data.
 Profile details and a resized profile photo are stored locally on the device.
 Sleep logs are also kept locally and drive the dashboard summaries. Users record
-their nighttime awakenings with each log; the app displays the entered count
-and does not detect disturbances automatically.
+their nighttime awakenings and can select noise, pain, and other disturbance
+types with optional notes. The dashboard displays these manually recorded
+details; it does not detect disturbances automatically.
 

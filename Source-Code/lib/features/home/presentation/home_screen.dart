@@ -119,7 +119,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         if (latestLog != null) ...[
           const SizedBox(height: 14),
-          _DisturbanceSummaryCard(count: latestLog.disturbanceCount),
+          _DisturbanceSummaryCard(log: latestLog),
         ],
         const SizedBox(height: 28),
         _WeeklyProgressCard(entries: weekLogs, formatDuration: _formatDuration),
@@ -441,9 +441,9 @@ class _WeeklyProgressCard extends StatelessWidget {
 }
 
 class _DisturbanceSummaryCard extends StatelessWidget {
-  const _DisturbanceSummaryCard({required this.count});
+  const _DisturbanceSummaryCard({required this.log});
 
-  final int count;
+  final SleepLog log;
 
   @override
   Widget build(BuildContext context) {
@@ -469,22 +469,30 @@ class _DisturbanceSummaryCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Nighttime awakenings',
-                    style: theme.textTheme.bodyLarge,
-                  ),
+                  Text('Sleep disturbances', style: theme.textTheme.bodyLarge),
                   const SizedBox(height: 4),
                   Text(
-                    '$count ${count == 1 ? 'time' : 'times'}',
+                    '${log.disturbanceCount} ${log.disturbanceCount == 1 ? 'night waking' : 'night wakings'}',
                     style: theme.textTheme.titleLarge,
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Based on the count you entered',
+                    log.disturbanceTypes.isEmpty
+                        ? 'No disturbance types selected'
+                        : log.disturbanceTypes
+                              .map((type) => SleepLog.disturbanceLabels[type]!)
+                              .join(', '),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
                   ),
+                  if (log.disturbanceNotes.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      log.disturbanceNotes,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ],
                 ],
               ),
             ),

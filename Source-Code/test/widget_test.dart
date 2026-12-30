@@ -54,6 +54,19 @@ void main() {
       find.byKey(const Key('sleep-log-disturbances')),
       '2',
     );
+    for (final type in ['noise', 'pain', 'other']) {
+      final chip = find.byKey(Key('disturbance-$type'));
+      await tester.ensureVisible(chip);
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+    }
+    await tester.ensureVisible(
+      find.byKey(const Key('sleep-log-disturbance-notes')),
+    );
+    await tester.enterText(
+      find.byKey(const Key('sleep-log-disturbance-notes')),
+      'Room was too warm',
+    );
 
     await tester.ensureVisible(find.byKey(const Key('sleep-log-save')));
     await tester.tap(find.byKey(const Key('sleep-log-save')));
@@ -62,8 +75,9 @@ void main() {
     expect(find.text('8h 0m'), findsOneWidget);
     expect(find.text('10:30 PM'), findsOneWidget);
     expect(find.text('6:30 AM'), findsOneWidget);
-    expect(find.text('2 times'), findsOneWidget);
-    expect(find.text('Based on the count you entered'), findsOneWidget);
+    expect(find.text('2 night wakings'), findsOneWidget);
+    expect(find.text('Noise, Pain, Other'), findsOneWidget);
+    expect(find.text('Room was too warm'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('1 of 7 nights logged'), 250);
     expect(find.text('1 of 7 nights logged'), findsOneWidget);
     expect(find.text('Average this week: 8h 0m'), findsOneWidget);

@@ -14,6 +14,8 @@ class _SleepLogScreenState extends State<SleepLogScreen> {
   final _storage = SleepLogStorage();
   final _formKey = GlobalKey<FormState>();
   final _disturbanceController = TextEditingController(text: '0');
+  final _disturbanceNotesController = TextEditingController();
+  final Set<String> _selectedDisturbances = {};
 
   DateTime _wakeUpDate = DateUtils.dateOnly(DateTime.now());
   TimeOfDay _selectedBedtime = const TimeOfDay(hour: 22, minute: 30);
@@ -84,6 +86,8 @@ class _SleepLogScreenState extends State<SleepLogScreen> {
           bedtime: bedtime,
           wakeUp: wakeUp,
           disturbanceCount: int.parse(_disturbanceController.text),
+          disturbanceTypes: _selectedDisturbances.toList(),
+          disturbanceNotes: _disturbanceNotesController.text.trim(),
         ),
       );
       if (mounted) Navigator.of(context).pop(true);
@@ -226,6 +230,60 @@ class _SleepLogScreenState extends State<SleepLogScreen> {
                         return null;
                       },
                     ),
+                    const SizedBox(height: 24),
+                    Text(
+                      'What disturbed your sleep?',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Select all that apply.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 4,
+                      children: SleepLog.disturbanceLabels.entries.map((entry) {
+                        final selected = _selectedDisturbances.contains(
+                          entry.key,
+                        );
+                        return FilterChip(
+                          key: Key('disturbance-${entry.key}'),
+                          avatar: Icon(_disturbanceIcon(entry.key), size: 20),
+                          label: Text(entry.value),
+                          selected: selected,
+                          onSelected: (value) {
+                            setState(() {
+                              if (value) {
+                                _selectedDisturbances.add(entry.key);
+                              } else {
+                                _selectedDisturbances.remove(entry.key);
+                                if (entry.key == 'other') {
+                                  _disturbanceNotesController.clear();
+                                }
+                              }
+                            });
+                          },
+                        );
+                      }).toList(),
+                    ),
+                    if (_selectedDisturbances.contains('other')) ...[
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        key: const Key('sleep-log-disturbance-notes'),
+                        controller: _disturbanceNotesController,
+                        maxLength: 200,
+                        maxLines: 2,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(
+                          labelText: 'Other disturbance (optional)',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ],
                     if (_durationError != null) ...[
                       const SizedBox(height: 12),
                       Text(
@@ -271,9 +329,20 @@ class _SleepLogScreenState extends State<SleepLogScreen> {
     );
   }
 
+  IconData _disturbanceIcon(String type) {
+    return switch (type) {
+      'night_waking' => Icons.wb_twilight_rounded,
+      'noise' => Icons.volume_up_outlined,
+      'pain' => Icons.healing_outlined,
+      'other' => Icons.more_horiz_rounded,
+      _ => Icons.notifications_active_outlined,
+    };
+  }
+
   @override
   void dispose() {
     _disturbanceController.dispose();
+    _disturbanceNotesController.dispose();
     super.dispose();
   }
 }
