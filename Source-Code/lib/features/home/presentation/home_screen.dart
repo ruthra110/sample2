@@ -1,25 +1,172 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../profile/presentation/profile_screen.dart';
+import '../../sleep/data/sleep_log_storage.dart';
+import '../../sleep/presentation/sleep_log_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+  State<HomeScreen> createState() => _HomeScreenState();
+}
 
+class _HomeScreenState extends State<HomeScreen> {
+  final _sleepLogStorage = SleepLogStorage();
+  late Future<List<SleepLog>> _sleepLogs;
+
+  @override
+  void initState() {
+    super.initState();
+    _sleepLogs = _sleepLogStorage.load();
+  }
+
+  Future<void> _openSleepLog() async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => const SleepLogScreen()),
+    );
+    if (saved == true && mounted) {
+      setState(() {
+        _sleepLogs = _sleepLogStorage.load();
+      });
+    }
+  }
+
+  void _openProfile() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen()));
+  }
+
+  String _formatDuration(Duration duration) {
+    final minutes = duration.inMinutes;
+    return '${minutes ~/ 60}h ${minutes % 60}m';
+  }
+
+  List<SleepLog?> _logsForCurrentWeek(List<SleepLog> logs) {
+    final now = DateTime.now();
+    final weekStart = DateTime(
+      now.year,
+      now.month,
+      now.day - (now.weekday - 1),
+    );
+    return List.generate(7, (index) {
+      final date = weekStart.add(Duration(days: index));
+      for (final log in logs) {
+        if (log.wakeUp.year == date.year &&
+            log.wakeUp.month == date.month &&
+            log.wakeUp.day == date.day) {
+          return log;
+        }
+      }
+      return null;
+    });
+  }
+
+  Widget _buildDashboard(List<SleepLog> logs) {
+    final theme = Theme.of(context);
+    final latestLog = logs.isEmpty ? null : logs.first;
+    final weekLogs = _logsForCurrentWeek(logs);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 36),
+      children: [
+        Text(
+          'Rest well,\nfeel your best.',
+          style: theme.textTheme.headlineMedium,
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Your sleep at a glance.',
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 28),
+        Text('Latest sleep', style: theme.textTheme.titleLarge),
+        const SizedBox(height: 14),
+        _DurationSummaryCard(
+          duration: latestLog == null
+              ? 'Not logged'
+              : _formatDuration(latestLog.duration),
+          wakeUpDate: latestLog == null
+              ? null
+              : MaterialLocalizations.of(context)
+                    .formatMediumDate(latestLog.wakeUp),
+        ),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(
+              child: _TimeSummaryCard(
+                title: 'Bedtime',
+                time: latestLog == null
+                    ? '—'
+                    : TimeOfDay.fromDateTime(latestLog.bedtime).format(context),
+                icon: Icons.bedtime_rounded,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: _TimeSummaryCard(
+                title: 'Wake-up',
+                time: latestLog == null
+                    ? '—'
+                    : TimeOfDay.fromDateTime(latestLog.wakeUp).format(context),
+                icon: Icons.wb_sunny_outlined,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 28),
+        _WeeklyProgressCard(entries: weekLogs, formatDuration: _formatDuration),
+        const SizedBox(height: 28),
+        Text('Quick actions', style: theme.textTheme.titleLarge),
+        const SizedBox(height: 14),
+        _QuickActionCard(
+          icon: Icons.add_circle_outline_rounded,
+          title: 'Log sleep',
+          description: 'Add your bedtime and wake-up time.',
+          onTap: _openSleepLog,
+        ),
+        const SizedBox(height: 14),
+        _QuickActionCard(
+          icon: Icons.account_circle_outlined,
+          title: 'View profile',
+          description: 'Update your personal details and photo.',
+          onTap: _openProfile,
+        ),
+        const SizedBox(height: 28),
+        Text('Small steps for better rest', style: theme.textTheme.titleLarge),
+        const SizedBox(height: 14),
+        const _SleepTipCard(
+          icon: Icons.schedule_rounded,
+          title: 'Keep a steady routine',
+          description:
+              'Going to bed and waking up around the same time can help.',
+        ),
+        const SizedBox(height: 14),
+        const _SleepTipCard(
+          icon: Icons.lightbulb_rounded,
+          title: 'Wind down gently',
+          description:
+              'A quiet, relaxing activity can help prepare you for sleep.',
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         leadingWidth: 68,
         leading: Padding(
           padding: const EdgeInsets.only(left: 16),
           child: CircleAvatar(
-            backgroundColor: colors.primaryContainer,
+            backgroundColor: Theme.of(context).colorScheme.primaryContainer,
             child: Icon(
               Icons.nights_stay_rounded,
-              color: colors.primary,
+              color: Theme.of(context).colorScheme.primary,
               size: 28,
             ),
           ),
@@ -28,98 +175,308 @@ class HomeScreen extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: 'Profile',
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
-              );
-            },
+            onPressed: _openProfile,
             icon: const Icon(Icons.account_circle_outlined, size: 30),
           ),
         ],
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 28, 24, 36),
-          children: [
-            Text(
-              'Rest well,\nfeel your best.',
-              style: theme.textTheme.headlineMedium,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'A simple, supportive way to build healthy sleep habits.',
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 28),
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [colors.primary, colors.secondary],
+        child: FutureBuilder<List<SleepLog>>(
+          future: _sleepLogs,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Sleep data could not be loaded.',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: () {
+                          setState(() {
+                            _sleepLogs = _sleepLogStorage.load();
+                          });
+                        },
+                        child: const Text('Try again'),
+                      ),
+                    ],
+                  ),
                 ),
-                borderRadius: BorderRadius.circular(28),
+              );
+            }
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            return _buildDashboard(snapshot.data!);
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _DurationSummaryCard extends StatelessWidget {
+  const _DurationSummaryCard({
+    required this.duration,
+    required this.wakeUpDate,
+  });
+
+  final String duration;
+  final String? wakeUpDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 30,
+              backgroundColor: colors.primaryContainer,
+              child: Icon(
+                Icons.nights_stay_rounded,
+                color: colors.primary,
+                size: 32,
               ),
+            ),
+            const SizedBox(width: 18),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: const BoxDecoration(
-                      color: Color(0x33FFFFFF),
-                      shape: BoxShape.circle,
+                  Text('Sleep duration', style: theme.textTheme.bodyLarge),
+                  const SizedBox(height: 4),
+                  Text(duration, style: theme.textTheme.headlineMedium),
+                  if (wakeUpDate != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      'Woke up $wakeUpDate',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.bedtime_rounded,
-                      color: Colors.white,
-                      size: 36,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    'Your sleep journey starts here',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Your sleep insights will appear here as you log your nights.',
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: Colors.white,
-                    ),
-                  ),
+                  ],
                 ],
               ),
             ),
-            const SizedBox(height: 32),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TimeSummaryCard extends StatelessWidget {
+  const _TimeSummaryCard({
+    required this.title,
+    required this.time,
+    required this.icon,
+  });
+
+  final String title;
+  final String time;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 28, color: colors.secondary),
+            const SizedBox(height: 12),
             Text(
-              'Small steps for better rest',
-              style: theme.textTheme.titleLarge,
+              title,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
             ),
-            const SizedBox(height: 16),
-            _SleepTipCard(
-              icon: Icons.schedule_rounded,
-              iconColor: colors.primary,
-              iconBackground: colors.primaryContainer,
-              title: 'Keep a steady routine',
-              description:
-                  'Going to bed and waking up around the same time can help.',
-            ),
-            const SizedBox(height: 14),
-            _SleepTipCard(
-              icon: Icons.lightbulb_rounded,
-              iconColor: colors.secondary,
-              iconBackground: colors.secondaryContainer,
-              title: 'Wind down gently',
-              description:
-                  'A quiet, relaxing activity can help prepare you for sleep.',
+            const SizedBox(height: 4),
+            Text(
+              time,
+              style: theme.textTheme.titleMedium,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WeeklyProgressCard extends StatelessWidget {
+  const _WeeklyProgressCard({
+    required this.entries,
+    required this.formatDuration,
+  });
+
+  static const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  final List<SleepLog?> entries;
+  final String Function(Duration) formatDuration;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final loggedEntries = entries.whereType<SleepLog>().toList();
+    final totalMinutes = loggedEntries.fold<int>(
+      0,
+      (total, entry) => total + entry.duration.inMinutes,
+    );
+    final averageDuration = loggedEntries.isEmpty
+        ? null
+        : Duration(minutes: totalMinutes ~/ loggedEntries.length);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Weekly progress', style: theme.textTheme.titleLarge),
+            const SizedBox(height: 4),
+            Text(
+              '${loggedEntries.length} of 7 nights logged',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: List.generate(entries.length, (index) {
+                final entry = entries[index];
+                final barHeight = entry == null
+                    ? 4.0
+                    : (entry.duration.inMinutes / (12 * 60) * 72)
+                          .clamp(8.0, 72.0)
+                          .toDouble();
+
+                return Expanded(
+                  child: Column(
+                    children: [
+                      Text(
+                        entry == null ? '—' : '${entry.duration.inHours}h',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 76,
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: Container(
+                            width: 22,
+                            height: barHeight,
+                            decoration: BoxDecoration(
+                              color: entry == null
+                                  ? colors.surfaceContainerHighest
+                                  : colors.primary,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(_days[index], style: theme.textTheme.bodyMedium),
+                    ],
+                  ),
+                );
+              }),
+            ),
+            const SizedBox(height: 18),
+            if (averageDuration == null)
+              Text(
+                'Log sleep to start building your weekly view.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              )
+            else
+              Text(
+                'Average this week: ${formatDuration(averageDuration)}',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickActionCard extends StatelessWidget {
+  const _QuickActionCard({
+    required this.icon,
+    required this.title,
+    required this.description,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 28,
+                backgroundColor: colors.primaryContainer,
+                child: Icon(icon, color: colors.primary, size: 30),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 4),
+                    Text(
+                      description,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: colors.primary,
+                size: 30,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -129,15 +486,11 @@ class HomeScreen extends StatelessWidget {
 class _SleepTipCard extends StatelessWidget {
   const _SleepTipCard({
     required this.icon,
-    required this.iconColor,
-    required this.iconBackground,
     required this.title,
     required this.description,
   });
 
   final IconData icon;
-  final Color iconColor;
-  final Color iconBackground;
   final String title;
   final String description;
 
@@ -154,8 +507,8 @@ class _SleepTipCard extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 28,
-              backgroundColor: iconBackground,
-              child: Icon(icon, color: iconColor, size: 30),
+              backgroundColor: colors.secondaryContainer,
+              child: Icon(icon, color: colors.secondary, size: 30),
             ),
             const SizedBox(width: 16),
             Expanded(

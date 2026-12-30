@@ -16,15 +16,52 @@ void main() {
   }
 
   testWidgets('Get started opens the home screen', (tester) async {
+    SharedPreferences.setMockInitialValues({});
     await openWelcomePage(tester);
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
     expect(find.text('Rest well,\nfeel your best.'), findsOneWidget);
-    expect(find.text('Your sleep journey starts here'), findsOneWidget);
-    await tester.drag(find.byType(ListView), const Offset(0, -600));
-    await tester.pumpAndSettle();
+    expect(find.text('Sleep duration'), findsOneWidget);
+    expect(find.text('Not logged'), findsOneWidget);
+    expect(find.text('Bedtime'), findsOneWidget);
+    expect(find.text('Wake-up'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Weekly progress'), 250);
+    expect(find.text('0 of 7 nights logged'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Log sleep'), 250);
+    await tester.scrollUntilVisible(find.text('View profile'), 250);
+    expect(find.text('View profile'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Wind down gently'), 250);
     expect(find.text('Keep a steady routine'), findsOneWidget);
     expect(find.text('Wind down gently'), findsOneWidget);
+  });
+
+  testWidgets('Logging sleep updates dashboard and weekly progress', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await openWelcomePage(tester);
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('Log sleep'), 250);
+    await tester.tap(find.text('Log sleep'));
+    await tester.pumpAndSettle();
+    expect(find.text('How did you sleep?'), findsOneWidget);
+    expect(find.textContaining('Wake-up date:'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('sleep-log-save')),
+      250,
+    );
+    await tester.tap(find.byKey(const Key('sleep-log-save')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Sleep duration'), -250);
+    expect(find.text('8h 0m'), findsOneWidget);
+    expect(find.text('10:30 PM'), findsOneWidget);
+    expect(find.text('6:30 AM'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('1 of 7 nights logged'), 250);
+    expect(find.text('1 of 7 nights logged'), findsOneWidget);
+    expect(find.text('Average this week: 8h 0m'), findsOneWidget);
   });
 
   testWidgets('Profile details can be edited and saved locally', (

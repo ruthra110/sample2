@@ -1,0 +1,234 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../data/sleep_log_storage.dart';
+
+class SleepLogScreen extends StatefulWidget {
+  const SleepLogScreen({super.key});
+
+  @override
+  State<SleepLogScreen> createState() => _SleepLogScreenState();
+}
+
+class _SleepLogScreenState extends State<SleepLogScreen> {
+  final _storage = SleepLogStorage();
+
+  DateTime _wakeUpDate = DateUtils.dateOnly(DateTime.now());
+  TimeOfDay _selectedBedtime = const TimeOfDay(hour: 22, minute: 30);
+  TimeOfDay _selectedWakeUp = const TimeOfDay(hour: 6, minute: 30);
+  bool _isSaving = false;
+  String? _durationError;
+
+  DateTime _dateAtTime(DateTime date, TimeOfDay time) {
+    return DateTime(date.year, date.month, date.day, time.hour, time.minute);
+  }
+
+  Future<void> _chooseDate() async {
+    final selectedDate = await showDatePicker(
+      context: context,
+      initialDate: _wakeUpDate,
+      firstDate: DateTime(2000),
+      lastDate: DateUtils.dateOnly(DateTime.now()),
+      helpText: 'Choose wake-up date',
+    );
+    if (selectedDate != null) {
+      setState(() => _wakeUpDate = DateUtils.dateOnly(selectedDate));
+    }
+  }
+
+  Future<void> _chooseTime({
+    required TimeOfDay initialTime,
+    required ValueChanged<TimeOfDay> onSelected,
+    required String helpText,
+  }) async {
+    final selectedTime = await showTimePicker(
+      context: context,
+      initialTime: initialTime,
+      helpText: helpText,
+    );
+    if (selectedTime != null) {
+      setState(() {
+        onSelected(selectedTime);
+        _durationError = null;
+      });
+    }
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _saveLog() async {
+    var bedtime = _dateAtTime(_wakeUpDate, _selectedBedtime);
+    final wakeUp = _dateAtTime(_wakeUpDate, _selectedWakeUp);
+    if (!bedtime.isBefore(wakeUp)) {
+      bedtime = bedtime.subtract(const Duration(days: 1));
+    }
+
+    if (wakeUp.difference(bedtime) >= const Duration(days: 1)) {
+      setState(() {
+        _durationError = 'Choose a sleep period shorter than 24 hours.';
+      });
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    try {
+      await _storage.save(SleepLog(bedtime: bedtime, wakeUp: wakeUp));
+      if (mounted) Navigator.of(context).pop(true);
+    } on PlatformException catch (error) {
+      if (mounted) {
+        _showError(
+          'Could not save your sleep log: ${error.message ?? error.code}',
+        );
+      }
+    } on StateError catch (error) {
+      if (mounted) _showError(error.message.toString());
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  Widget _timePickerCard({
+    required String label,
+    required TimeOfDay time,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, color: colors.primary, size: 28),
+              const SizedBox(height: 12),
+              Text(label, style: theme.textTheme.bodyMedium),
+              const SizedBox(height: 4),
+              Text(time.format(context), style: theme.textTheme.titleLarge),
+              const SizedBox(height: 8),
+              Text(
+                'Tap to change',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Log sleep')),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: ListView(
+              padding: const EdgeInsets.all(24),
+              children: [
+                Text(
+                  'How did you sleep?',
+                  style: theme.textTheme.headlineMedium,
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Enter your bedtime and wake-up time. The date is the morning you woke up.',
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 28),
+                OutlinedButton.icon(
+                  key: const Key('sleep-log-date'),
+                  onPressed: _chooseDate,
+                  icon: const Icon(Icons.calendar_today_outlined),
+                  label: Text(
+                    'Wake-up date: ${MaterialLocalizations.of(context).formatMediumDate(_wakeUpDate)}',
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _timePickerCard(
+                        label: 'Bedtime',
+                        time: _selectedBedtime,
+                        icon: Icons.bedtime_rounded,
+                        onTap: () => _chooseTime(
+                          initialTime: _selectedBedtime,
+                          onSelected: (time) => _selectedBedtime = time,
+                          helpText: 'Choose bedtime',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: _timePickerCard(
+                        label: 'Wake-up',
+                        time: _selectedWakeUp,
+                        icon: Icons.wb_sunny_outlined,
+                        onTap: () => _chooseTime(
+                          initialTime: _selectedWakeUp,
+                          onSelected: (time) => _selectedWakeUp = time,
+                          helpText: 'Choose wake-up time',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (_durationError != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    _durationError!,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.error,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 28),
+                SizedBox(
+                  height: 64,
+                  child: FilledButton.icon(
+                    key: const Key('sleep-log-save'),
+                    onPressed: _isSaving ? null : _saveLog,
+                    icon: _isSaving
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.save_outlined),
+                    label: Text(_isSaving ? 'Saving' : 'Save sleep log'),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Sleep logs are stored only on this device.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

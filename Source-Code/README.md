@@ -16,6 +16,7 @@ flutter build apk --release
 - `lib/features/welcome/presentation/` contains the introduction and entry actions.
 - `lib/features/auth/presentation/` contains login, registration, and password-reset previews; authentication and reset delivery are not connected.
 - `lib/features/profile/` contains editable profile details and the local photo picker.
+- `lib/features/sleep/` contains local sleep logging and storage.
 - `lib/features/home/presentation/` contains the home screen.
 - `android/` contains the Android application wrapper.
 - `test/` contains widget tests.
@@ -23,4 +24,5 @@ flutter build apk --release
 The app uses Flutter's Material widgets and `shared_preferences` for local
 preferences and sleep data.
 Profile details and a resized profile photo are stored locally on the device.
+Sleep logs are also kept locally and drive the dashboard summaries.
 
