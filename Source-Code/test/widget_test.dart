@@ -1,13 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:rainwater_calculator/app.dart';
+import 'package:sleep_pilot/app.dart';
 
 void main() {
-  testWidgets('App shell renders navigation', (tester) async {
-    await tester.pumpWidget(const RainWaterApp());
-    expect(find.text('RainWater'), findsOneWidget);
-    expect(find.text('Calculate'), findsOneWidget);
-    expect(find.text('History'), findsOneWidget);
-    expect(find.text('Guide'), findsOneWidget);
+  testWidgets('Sleep Pilot home screen renders', (tester) async {
+    await tester.pumpWidget(const SleepPilotApp());
+    expect(find.text('Sleep Pilot'), findsOneWidget);
+    expect(find.text('A calmer night starts here'), findsOneWidget);
+    expect(find.text('Your sleep journey starts here'), findsOneWidget);
   });
 }

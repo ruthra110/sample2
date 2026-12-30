@@ -1,11 +1,11 @@
 {
-    "name": "rainwater_calculator",
-    "short_name": "rainwater_calculator",
+    "name": "Sleep Pilot",
+    "short_name": "Sleep Pilot",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "A Flutter app for building healthier sleep habits.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

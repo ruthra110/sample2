@@ -1,20 +1,21 @@
-# Source-Code/
+# Sleep Pilot
 
-The Flutter application lives here. All `flutter` commands run from this folder.
+The Flutter application lives here. Run Flutter commands from this folder.
 
 ```powershell
-cd Source-Code
 flutter pub get
-flutter run -d chrome --web-port=8080
-flutter run            # Android device / emulator
+flutter run -d <android-device>
 flutter build apk --release
 ```
 
-## Starting a new project here
+## Structure
 
-If this folder is empty, scaffold the app in place:
+- `lib/app.dart` configures the app and its themes.
+- `lib/core/theme/` contains shared theme configuration.
+- `lib/features/home/presentation/` contains the home screen.
+- `android/` contains the Android application wrapper.
+- `test/` contains widget tests.
 
-```powershell
-flutter create . --project-name <your_app> --org com.example --platforms=android,web
-```
+The app uses Flutter's Material widgets and `shared_preferences` for local
+preferences and sleep data.
 
