@@ -559,9 +559,7 @@ class _LatestHabitSummary extends StatelessWidget {
               padding: const EdgeInsets.all(18),
               child: Text(
                 'Habit details could not be loaded.',
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: colors.error,
-                ),
+                style: theme.textTheme.bodyLarge?.copyWith(color: colors.error),
               ),
             ),
           );

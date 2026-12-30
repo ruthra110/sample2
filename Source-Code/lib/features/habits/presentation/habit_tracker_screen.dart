@@ -83,9 +83,8 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _saveEntry() async {
@@ -180,7 +179,10 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(_formatDate(entry.date), style: theme.textTheme.titleMedium),
+                Text(
+                  _formatDate(entry.date),
+                  style: theme.textTheme.titleMedium,
+                ),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 16,
@@ -265,98 +267,108 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
                 constraints: const BoxConstraints(maxWidth: 600),
                 child: Form(
                   key: _formKey,
-                  child: ListView(
+                  child: SingleChildScrollView(
                     padding: const EdgeInsets.all(24),
-                    children: [
-                      Text(
-                        'Daily habits',
-                        style: theme.textTheme.headlineMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'A simple log can help you notice patterns in your rest.',
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: colors.onSurfaceVariant,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Daily habits',
+                          style: theme.textTheme.headlineMedium,
                         ),
-                      ),
-                      const SizedBox(height: 20),
-                      OutlinedButton.icon(
-                        key: const Key('habit-entry-date'),
-                        onPressed: _selectDate,
-                        icon: const Icon(Icons.calendar_today_outlined),
-                        label: Text('Entry date: ${_formatDate(_selectedDate)}'),
-                      ),
-                      const SizedBox(height: 20),
-                      _habitField(
-                        keyName: 'habit-coffee',
-                        label: 'Coffee intake',
-                        helper: 'Number of cups (0–30)',
-                        icon: Icons.coffee_outlined,
-                        controller: _coffeeController,
-                        maximum: 30,
-                        suffix: 'cups',
-                      ),
-                      const SizedBox(height: 18),
-                      _habitField(
-                        keyName: 'habit-exercise',
-                        label: 'Exercise',
-                        helper: 'Total activity for the day',
-                        icon: Icons.directions_walk_rounded,
-                        controller: _exerciseController,
-                        maximum: 1440,
-                        suffix: 'min',
-                      ),
-                      const SizedBox(height: 18),
-                      _habitField(
-                        keyName: 'habit-nap',
-                        label: 'Daytime naps',
-                        helper: 'Total nap time for the day',
-                        icon: Icons.bedtime_outlined,
-                        controller: _napController,
-                        maximum: 1440,
-                        suffix: 'min',
-                      ),
-                      const SizedBox(height: 18),
-                      _habitField(
-                        keyName: 'habit-mobile',
-                        label: 'Mobile usage',
-                        helper: 'Total usage for the day',
-                        icon: Icons.phone_android_rounded,
-                        controller: _mobileController,
-                        maximum: 1440,
-                        suffix: 'min',
-                      ),
-                      const SizedBox(height: 24),
-                      SizedBox(
-                        height: 64,
-                        child: FilledButton.icon(
-                          key: const Key('habit-save'),
-                          onPressed: _isSaving ? null : _saveEntry,
-                          icon: _isSaving
-                              ? const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.save_outlined),
-                          label: Text(_isSaving ? 'Saving' : 'Save daily habits'),
+                        const SizedBox(height: 8),
+                        Text(
+                          'A simple log can help you notice patterns in your rest.',
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 32),
-                      Text('Recent entries', style: theme.textTheme.titleLarge),
-                      const SizedBox(height: 14),
-                      _recentEntries(),
-                      const SizedBox(height: 20),
-                      Text(
-                        'Habit entries are stored only on this device.',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colors.onSurfaceVariant,
+                        const SizedBox(height: 20),
+                        OutlinedButton.icon(
+                          key: const Key('habit-entry-date'),
+                          onPressed: _selectDate,
+                          icon: const Icon(Icons.calendar_today_outlined),
+                          label: Text(
+                            'Entry date: ${_formatDate(_selectedDate)}',
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 20),
+                        _habitField(
+                          keyName: 'habit-coffee',
+                          label: 'Coffee intake',
+                          helper: 'Number of cups (0–30)',
+                          icon: Icons.coffee_outlined,
+                          controller: _coffeeController,
+                          maximum: 30,
+                          suffix: 'cups',
+                        ),
+                        const SizedBox(height: 18),
+                        _habitField(
+                          keyName: 'habit-exercise',
+                          label: 'Exercise',
+                          helper: 'Total activity for the day',
+                          icon: Icons.directions_walk_rounded,
+                          controller: _exerciseController,
+                          maximum: 1440,
+                          suffix: 'min',
+                        ),
+                        const SizedBox(height: 18),
+                        _habitField(
+                          keyName: 'habit-nap',
+                          label: 'Daytime naps',
+                          helper: 'Total nap time for the day',
+                          icon: Icons.bedtime_outlined,
+                          controller: _napController,
+                          maximum: 1440,
+                          suffix: 'min',
+                        ),
+                        const SizedBox(height: 18),
+                        _habitField(
+                          keyName: 'habit-mobile',
+                          label: 'Mobile usage',
+                          helper: 'Total usage for the day',
+                          icon: Icons.phone_android_rounded,
+                          controller: _mobileController,
+                          maximum: 1440,
+                          suffix: 'min',
+                        ),
+                        const SizedBox(height: 24),
+                        SizedBox(
+                          height: 64,
+                          child: FilledButton.icon(
+                            key: const Key('habit-save'),
+                            onPressed: _isSaving ? null : _saveEntry,
+                            icon: _isSaving
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.save_outlined),
+                            label: Text(
+                              _isSaving ? 'Saving' : 'Save daily habits',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 32),
+                        Text(
+                          'Recent entries',
+                          style: theme.textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 14),
+                        _recentEntries(),
+                        const SizedBox(height: 20),
+                        Text(
+                          'Habit entries are stored only on this device.',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
