@@ -12,6 +12,9 @@ flutter build apk --release
 
 - `lib/app.dart` configures the app and its themes.
 - `lib/core/theme/` contains shared theme configuration.
+- `lib/features/splash/presentation/` contains the branded startup screen.
+- `lib/features/welcome/presentation/` contains the introduction and entry actions.
+- `lib/features/auth/presentation/` contains the login form preview; authentication is not connected.
 - `lib/features/home/presentation/` contains the home screen.
 - `android/` contains the Android application wrapper.
 - `test/` contains widget tests.

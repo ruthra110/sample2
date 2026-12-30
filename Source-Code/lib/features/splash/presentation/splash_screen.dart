@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../home/presentation/home_screen.dart';
+import '../../welcome/presentation/welcome_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -27,14 +27,14 @@ class _SplashScreenState extends State<SplashScreen>
     _scaleAnimation = Tween<double>(begin: 0.82, end: 1).animate(
       CurvedAnimation(parent: _animationController, curve: Curves.easeOutCubic),
     );
-    _splashTimer = Timer(const Duration(seconds: 2), _openHome);
+    _splashTimer = Timer(const Duration(seconds: 2), _openWelcome);
   }
 
-  void _openHome() {
+  void _openWelcome() {
     if (!mounted) return;
 
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => const HomeScreen()),
+      MaterialPageRoute<void>(builder: (_) => const WelcomeScreen()),
     );
   }
 
