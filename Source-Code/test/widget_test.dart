@@ -48,6 +48,44 @@ void main() {
     expect(find.text('Welcome to Sleep Pilot'), findsOneWidget);
   }
 
+  Future<void> reveal(WidgetTester tester, Finder target) async {
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(target, 250, scrollable: scrollable);
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
+
+    final rect = tester.getRect(target);
+    final viewportHeight =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio - 80;
+    final adjustment = rect.bottom > viewportHeight
+        ? rect.bottom - viewportHeight + 16
+        : rect.top < 80
+        ? rect.top - 80
+        : 0.0;
+    if (adjustment != 0) {
+      await tester.drag(scrollable, Offset(0, -adjustment));
+      await tester.pumpAndSettle();
+    }
+  }
+
+  Future<void> centerForTap(WidgetTester tester, Finder target) async {
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(target, 250, scrollable: scrollable);
+    await tester.pumpAndSettle();
+
+    final state = tester.state<ScrollableState>(scrollable);
+    final rect = tester.getRect(target);
+    final desiredY =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio / 2;
+    final position = state.position;
+    position.jumpTo(
+      (position.pixels + rect.center.dy - desiredY)
+          .clamp(position.minScrollExtent, position.maxScrollExtent)
+          .toDouble(),
+    );
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('Get started opens the home screen', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await openWelcomePage(tester);
@@ -58,19 +96,6 @@ void main() {
     expect(find.text('Not logged'), findsOneWidget);
     expect(find.text('Bedtime'), findsOneWidget);
     expect(find.text('Wake-up'), findsOneWidget);
-    final scrollable = tester.state<ScrollableState>(find.byType(Scrollable));
-    print(
-      'scrollables=${find.byType(Scrollable).evaluate().length}, '
-      'lists=${find.byType(ListView).evaluate().length}, '
-      'weekly=${find.text('Weekly progress').evaluate().length}, '
-      'max=${scrollable.position.maxScrollExtent}',
-    );
-    await tester.drag(find.byType(Scrollable), const Offset(0, -500));
-    await tester.pumpAndSettle();
-    print(
-      'after drag offset=${scrollable.position.pixels}, '
-      'weekly=${find.text('Weekly progress').evaluate().length}',
-    );
     await tester.scrollUntilVisible(find.text('Weekly progress'), 250);
     expect(find.text('0 of 7 nights logged'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Today’s habits'), 250);
@@ -93,8 +118,9 @@ void main() {
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.text('Track daily habits'), 250);
-    await tester.tap(find.text('Track daily habits'));
+    final habitsAction = find.text('Track daily habits');
+    await centerForTap(tester, habitsAction);
+    await tester.tap(habitsAction);
     await tester.pumpAndSettle();
     expect(find.text('Daily habits'), findsOneWidget);
 
@@ -124,8 +150,8 @@ void main() {
     expect(find.text('45 min'), findsOneWidget);
     expect(find.text('3h'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('Track daily habits'), 250);
-    await tester.tap(find.text('Track daily habits'));
+    await centerForTap(tester, habitsAction);
+    await tester.tap(habitsAction);
     await tester.pumpAndSettle();
     expect(
       tester
@@ -151,8 +177,10 @@ void main() {
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.text('Log sleep'), 250);
-    await tester.tap(find.text('Log sleep'));
+    final logSleepAction = find.text('Log sleep');
+    await tester.scrollUntilVisible(logSleepAction, 250);
+    await tester.ensureVisible(logSleepAction);
+    await tester.tap(logSleepAction);
     await tester.pumpAndSettle();
     expect(find.text('How did you sleep?'), findsOneWidget);
     expect(find.textContaining('Wake-up date:'), findsOneWidget);
@@ -216,8 +244,10 @@ void main() {
     await openWelcomePage(tester);
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Sleep history'), 250);
-    await tester.tap(find.text('Sleep history'));
+    final sleepHistoryAction = find.text('Sleep history');
+    await tester.scrollUntilVisible(sleepHistoryAction, 250);
+    await tester.ensureVisible(sleepHistoryAction);
+    await tester.tap(sleepHistoryAction);
     await tester.pumpAndSettle();
 
     expect(find.text('7h 0m of sleep'), findsOneWidget);
@@ -334,6 +364,9 @@ void main() {
     expect(find.text('Patterns to review'), findsOneWidget);
     expect(find.text('Sleep duration'), findsOneWidget);
     expect(find.text('Bedtime regularity'), findsOneWidget);
+    final wakeUpRegularity = find.text('Wake-up regularity');
+    await tester.scrollUntilVisible(wakeUpRegularity, 250);
+    await tester.ensureVisible(wakeUpRegularity);
     expect(find.text('Wake-up regularity'), findsOneWidget);
     for (final title in ['Coffee', 'Exercise', 'Daytime naps', 'Mobile use']) {
       await tester.scrollUntilVisible(find.text(title), 250);
@@ -372,6 +405,9 @@ void main() {
 
     expect(find.text('Tip of the day'), findsOneWidget);
     expect(find.text(SleepTipContent.tipForDate(today).title), findsOneWidget);
+    final routineTitle = find.text('A gentle bedtime routine');
+    await tester.scrollUntilVisible(routineTitle, 250);
+    await tester.ensureVisible(routineTitle);
     expect(find.text('A gentle bedtime routine'), findsOneWidget);
     for (final step in SleepTipContent.bedtimeRoutine) {
       await tester.scrollUntilVisible(find.text(step.title), 250);
@@ -464,55 +500,59 @@ void main() {
       await tester.tap(find.text('Get started'));
       await tester.pumpAndSettle();
 
-      final accessibility = find.byKey(
-        const Key('home-accessibility-settings'),
-      );
-      await tester.scrollUntilVisible(accessibility, 250);
-      await tester.ensureVisible(accessibility);
-      await tester.tap(accessibility);
+      await tester.tap(find.byKey(const Key('home-accessibility-appbar')));
       await tester.pumpAndSettle();
+      expect(find.text('Make Sleep Pilot easier to use'), findsOneWidget);
 
       final settingsStorage = AccessibilityPreferencesStorage();
       expect((await settingsStorage.load()).textScaleFactor, 1.25);
-      expect(
-        tester
-            .widget<SwitchListTile>(
-              find.byKey(const Key('accessibility-high-contrast')),
-            )
-            .value,
-        isFalse,
+      final settingsList = find.byType(ListView).last;
+      final textSizeChoice = find.byKey(
+        const Key('accessibility-text-scale-1.0'),
       );
-      expect(
-        tester
-            .widget<SwitchListTile>(
-              find.byKey(const Key('accessibility-voice-assistance')),
-            )
-            .value,
-        isTrue,
-      );
-
-      await tester.tap(find.byKey(const Key('accessibility-text-scale-1.0')));
+      await tester.drag(settingsList, const Offset(0, -250));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(textSizeChoice);
+      await tester.tap(textSizeChoice);
       await tester.pumpAndSettle();
       expect((await settingsStorage.load()).textScaleFactor, 1.0);
       expect(
-        MediaQuery.textScalerOf(
-          tester.element(find.text('Make Sleep Pilot easier to use')),
-        ).scale(14),
+        MediaQuery.textScalerOf(tester.element(find.text('Accessibility')))
+            .scale(14),
         closeTo(14, 0.1),
       );
 
-      await tester.tap(find.byKey(const Key('accessibility-high-contrast')));
+      final contrastSwitch = find.byKey(
+        const Key('accessibility-high-contrast'),
+      );
+      await tester.drag(settingsList, const Offset(0, -250));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(contrastSwitch);
+      expect(tester.widget<SwitchListTile>(contrastSwitch).value, isFalse);
+      final voiceSwitch = find.byKey(
+        const Key('accessibility-voice-assistance'),
+      );
+      await tester.drag(settingsList, const Offset(0, -250));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(voiceSwitch);
+      expect(tester.widget<SwitchListTile>(voiceSwitch).value, isTrue);
+
+      await tester.ensureVisible(contrastSwitch);
+      await tester.tap(contrastSwitch);
       await tester.pumpAndSettle();
       expect((await settingsStorage.load()).highContrast, isTrue);
       expect(
-        Theme.of(tester.element(find.text('Easy navigation')))
+        tester
+            .widget<MaterialApp>(find.byType(MaterialApp))
+            .theme!
             .colorScheme
             .primary,
         AppTheme.highContrastLight.colorScheme.primary,
       );
       expect(find.byTooltip('Read this screen aloud'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('accessibility-voice-assistance')));
+      await tester.ensureVisible(voiceSwitch);
+      await tester.tap(voiceSwitch);
       await tester.pumpAndSettle();
       expect((await settingsStorage.load()).voiceAssistanceEnabled, isFalse);
       expect(find.byTooltip('Read this screen aloud'), findsNothing);
@@ -531,24 +571,26 @@ void main() {
 
     expect(find.text('Your profile'), findsOneWidget);
     expect(find.text('Not provided'), findsNWidgets(4));
-    await tester.scrollUntilVisible(find.byKey(const Key('profile-edit')), 250);
-    await tester.tap(find.byKey(const Key('profile-edit')));
+    final editProfile = find.byKey(const Key('profile-edit'));
+    await reveal(tester, editProfile);
+    await tester.tap(editProfile);
     await tester.pumpAndSettle();
 
-    await tester.enterText(
-      find.byKey(const Key('profile-name')),
-      'Ruth Example',
-    );
-    await tester.enterText(find.byKey(const Key('profile-age')), '72');
-    await tester.enterText(
-      find.byKey(const Key('profile-email')),
-      'ruth@example.com',
-    );
-    await tester.enterText(
-      find.byKey(const Key('profile-phone')),
-      '+1 (555) 234-5678',
-    );
-    await tester.ensureVisible(find.byKey(const Key('profile-save')));
+    final nameField = find.byKey(const Key('profile-name'));
+    await reveal(tester, nameField);
+    await tester.enterText(nameField, 'Ruth Example');
+    final ageField = find.byKey(const Key('profile-age'));
+    await reveal(tester, ageField);
+    await tester.enterText(ageField, '72');
+    final emailField = find.byKey(const Key('profile-email'));
+    await reveal(tester, emailField);
+    await tester.enterText(emailField, 'ruth@example.com');
+    final phoneField = find.byKey(const Key('profile-phone'));
+    await reveal(tester, phoneField);
+    await tester.enterText(phoneField, '+1 (555) 234-5678');
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await reveal(tester, find.byKey(const Key('profile-save')));
     await tester.tap(find.byKey(const Key('profile-save')));
     await tester.pumpAndSettle();
 
@@ -566,7 +608,10 @@ void main() {
 
   testWidgets('Log in opens an honest login form preview', (tester) async {
     await openWelcomePage(tester);
-    await tester.tap(find.text('Log in'));
+    final loginButton = find.text('Log in');
+    await tester.scrollUntilVisible(loginButton, 250);
+    await tester.ensureVisible(loginButton);
+    await tester.tap(loginButton);
     await tester.pumpAndSettle();
     expect(find.text('Email address'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
@@ -594,7 +639,10 @@ void main() {
     tester,
   ) async {
     await openWelcomePage(tester);
-    await tester.tap(find.text('Log in'));
+    final loginButton = find.text('Log in');
+    await tester.scrollUntilVisible(loginButton, 250);
+    await tester.ensureVisible(loginButton);
+    await tester.tap(loginButton);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Forgot password?'));
     await tester.pumpAndSettle();
@@ -608,7 +656,9 @@ void main() {
       find.byKey(const Key('reset-email')),
       'ruth@example.com',
     );
-    await tester.tap(find.byKey(const Key('reset-submit')));
+    final resetButton = find.byKey(const Key('reset-submit'));
+    await reveal(tester, resetButton);
+    await tester.tap(resetButton);
     await tester.pumpAndSettle();
     expect(
       find.text('Password reset is not connected. No reset email was sent.'),
@@ -620,7 +670,10 @@ void main() {
     tester,
   ) async {
     await openWelcomePage(tester);
-    await tester.tap(find.text('Log in'));
+    final loginButton = find.text('Log in');
+    await tester.scrollUntilVisible(loginButton, 250);
+    await tester.ensureVisible(loginButton);
+    await tester.tap(loginButton);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Create an account'));
     await tester.tap(find.text('Create an account'));

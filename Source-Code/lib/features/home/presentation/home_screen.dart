@@ -205,6 +205,35 @@ class _HomeScreenState extends State<HomeScreen> {
           _DisturbanceSummaryCard(log: latestLog),
         ],
         const SizedBox(height: 28),
+        const SizedBox(height: 28),
+        _WeeklyProgressCard(entries: weekLogs, formatDuration: _formatDuration),
+        const SizedBox(height: 28),
+        Text('Today’s habits', style: theme.textTheme.titleLarge),
+        const SizedBox(height: 14),
+        FutureBuilder<HabitEntry?>(
+          future: _todayHabits,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Text(
+                    'Today’s habits could not be loaded.',
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
+                ),
+              );
+            }
+            if (!snapshot.hasData &&
+                snapshot.connectionState != ConnectionState.done) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            return _HabitSummaryCard(log: snapshot.data);
+          },
+        ),
+        const SizedBox(height: 28),
         Text('Quick actions', style: theme.textTheme.titleLarge),
         const SizedBox(height: 14),
         _QuickActionCard(
@@ -275,33 +304,6 @@ class _HomeScreenState extends State<HomeScreen> {
           onTap: _openAccessibilitySettings,
         ),
         const SizedBox(height: 28),
-        _WeeklyProgressCard(entries: weekLogs, formatDuration: _formatDuration),
-        const SizedBox(height: 28),
-        Text('Today’s habits', style: theme.textTheme.titleLarge),
-        const SizedBox(height: 14),
-        FutureBuilder<HabitEntry?>(
-          future: _todayHabits,
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Text(
-                    'Today’s habits could not be loaded.',
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.error,
-                    ),
-                  ),
-                ),
-              );
-            }
-            if (!snapshot.hasData &&
-                snapshot.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            return _HabitSummaryCard(log: snapshot.data);
-          },
-        ),
         Text('Small steps for better rest', style: theme.textTheme.titleLarge),
         const SizedBox(height: 14),
         const _SleepTipCard(
@@ -341,6 +343,12 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           const VoiceAssistanceButton(
             text: 'Sleep Pilot dashboard. Review your latest sleep, weekly progress, and daily habits. Use the large quick action cards to reach sleep logging, history, reports, insights, tips, and settings.',
+          ),
+          IconButton(
+            key: const Key('home-accessibility-appbar'),
+            tooltip: 'Accessibility settings',
+            onPressed: _openAccessibilitySettings,
+            icon: const Icon(Icons.accessibility_new_rounded),
           ),
           IconButton(
             tooltip: 'Profile',
