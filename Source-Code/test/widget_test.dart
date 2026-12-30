@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sleep_pilot/app.dart';
 import 'package:sleep_pilot/features/habits/data/habit_entry_storage.dart';
 import 'package:sleep_pilot/features/sleep/data/sleep_log_storage.dart';
+import 'package:sleep_pilot/features/tips/domain/sleep_tip_content.dart';
 
 void main() {
   Future<void> openWelcomePage(WidgetTester tester) async {
@@ -305,6 +306,37 @@ void main() {
       find.textContaining('Coffee and mobile-use timing are not recorded.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('Sleep tips show a daily tip and bedtime routine', (
+    tester,
+  ) async {
+    final today = DateTime.now();
+    final firstDayTip = SleepTipContent.tipForDate(DateTime(2026));
+    final secondDayTip = SleepTipContent.tipForDate(DateTime(2026, 1, 2));
+    expect(firstDayTip.title, isNot(secondDayTip.title));
+
+    await openWelcomePage(tester);
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+    final sleepTips = find.byKey(const Key('home-sleep-tips'));
+    await tester.scrollUntilVisible(sleepTips, 250);
+    await tester.ensureVisible(sleepTips);
+    await tester.tap(sleepTips);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tip of the day'), findsOneWidget);
+    expect(find.text(SleepTipContent.tipForDate(today).title), findsOneWidget);
+    expect(find.text('A gentle bedtime routine'), findsOneWidget);
+    for (final step in SleepTipContent.bedtimeRoutine) {
+      await tester.scrollUntilVisible(find.text(step.title), 250);
+      expect(find.text(step.title), findsOneWidget);
+    }
+    await tester.scrollUntilVisible(
+      find.textContaining('not medical advice'),
+      250,
+    );
+    expect(find.textContaining('not medical advice'), findsOneWidget);
   });
 
   testWidgets('Profile details can be edited and saved locally', (

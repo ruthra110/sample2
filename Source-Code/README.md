@@ -19,6 +19,7 @@ flutter build apk --release
 - `lib/features/sleep/` contains local sleep logging, history, and storage.
 - `lib/features/habits/` contains daily coffee, exercise, nap, and mobile-usage tracking.
 - `lib/features/insights/` contains informational sleep and habit pattern summaries.
+- `lib/features/tips/` contains date-based sleep tips and a bedtime routine.
 - `lib/features/home/presentation/` contains the home screen and seven-day sleep report.
 - `android/` contains the Android application wrapper.
 - `test/` contains widget tests.
@@ -36,5 +37,7 @@ shows each bedtime-to-wake-up interval for the current week.
 Sleep insights use the past seven days of local sleep and habit entries to
 highlight schedule variation and recorded habit patterns; these prompts are not
 a medical assessment.
+The sleep tips screen displays a tip that changes daily and a flexible evening
+routine.
 Daily habit entries are stored locally and can be updated for the current day.
 
