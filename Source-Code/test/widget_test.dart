@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sleep_pilot/app.dart';
 import 'package:sleep_pilot/features/habits/data/habit_entry_storage.dart';
+import 'package:sleep_pilot/features/notifications/data/reminder_settings_storage.dart';
 import 'package:sleep_pilot/features/sleep/data/sleep_log_storage.dart';
 import 'package:sleep_pilot/features/tips/domain/sleep_tip_content.dart';
 
@@ -338,6 +339,40 @@ void main() {
     );
     expect(find.textContaining('not medical advice'), findsOneWidget);
   });
+
+  testWidgets(
+    'Notification reminders are off and use the selected default times',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final settings = await ReminderSettingsStorage().load();
+      expect(settings.bedtimeEnabled, isFalse);
+      expect(settings.wakeUpEnabled, isFalse);
+      expect(settings.dailyTipEnabled, isFalse);
+
+      await openWelcomePage(tester);
+      await tester.tap(find.text('Get started'));
+      await tester.pumpAndSettle();
+      final notifications = find.byKey(const Key('home-notification-settings'));
+      await tester.scrollUntilVisible(notifications, 250);
+      await tester.ensureVisible(notifications);
+      await tester.tap(notifications);
+      await tester.pumpAndSettle();
+
+      expect(find.text('9:30 PM'), findsOneWidget);
+      expect(find.text('6:30 AM'), findsOneWidget);
+      expect(find.text('9:00 AM'), findsOneWidget);
+      for (final name in ['bedtime', 'wake-up', 'daily-tip']) {
+        expect(
+          tester
+              .widget<SwitchListTile>(
+                find.byKey(Key('notification-$name-toggle')),
+              )
+              .value,
+          isFalse,
+        );
+      }
+    },
+  );
 
   testWidgets('Profile details can be edited and saved locally', (
     tester,

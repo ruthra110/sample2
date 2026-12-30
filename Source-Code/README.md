@@ -20,6 +20,7 @@ flutter build apk --release
 - `lib/features/habits/` contains daily coffee, exercise, nap, and mobile-usage tracking.
 - `lib/features/insights/` contains informational sleep and habit pattern summaries.
 - `lib/features/tips/` contains date-based sleep tips and a bedtime routine.
+- `lib/features/notifications/` contains opt-in local reminder settings and scheduling.
 - `lib/features/home/presentation/` contains the home screen and seven-day sleep report.
 - `android/` contains the Android application wrapper.
 - `test/` contains widget tests.
@@ -39,5 +40,7 @@ highlight schedule variation and recorded habit patterns; these prompts are not
 a medical assessment.
 The sleep tips screen displays a tip that changes daily and a flexible evening
 routine.
+Bedtime, wake-up, and daily sleep tip notifications are opt-in and scheduled
+locally on Android.
 Daily habit entries are stored locally and can be updated for the current day.
 
