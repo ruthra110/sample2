@@ -12,7 +12,6 @@ class LegacyPreferencesMigrator {
   static const _migrationKey = 'legacy_shared_preferences_v1';
 
   static Future<void> migrate(Database database) async {
-    print('legacy migration begin');
     final completed = await database.query(
       'app_metadata',
       columns: ['value'],
@@ -40,7 +39,6 @@ class LegacyPreferencesMigrator {
         : _decodeList(habitEntriesJson, HabitEntry.fromJson);
 
     await database.transaction((transaction) async {
-      print('legacy transaction begin');
       if (profile != null) {
         await transaction.insert('user_profile', profile.toDatabaseRow());
       }
@@ -54,7 +52,6 @@ class LegacyPreferencesMigrator {
         'key': _migrationKey,
         'value': 'complete',
       });
-      print('legacy transaction complete');
     });
 
     for (final key in LegacyStorageKeys.all) {

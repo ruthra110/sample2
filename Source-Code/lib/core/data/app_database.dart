@@ -27,18 +27,15 @@ class AppDatabase {
   }
 
   Future<Database> _open() async {
-    print('database open begin');
     final resolvedPath =
         databasePath ?? path.join(await getDatabasesPath(), 'sleep_pilot.db');
     final database = await (factory ?? databaseFactory).openDatabase(
       resolvedPath,
       options: OpenDatabaseOptions(version: 1, onCreate: _createSchema),
     );
-    print('database open complete');
 
     try {
       await LegacyPreferencesMigrator.migrate(database);
-      print('database migration complete');
       return database;
     } catch (_) {
       await database.close();

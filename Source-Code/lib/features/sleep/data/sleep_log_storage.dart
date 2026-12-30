@@ -12,9 +12,7 @@ class SleepLogStorage {
   final AppDatabase _database;
 
   Future<List<SleepLog>> load() async {
-    print('sleep load begin');
     final db = await _database.database;
-    print('sleep load database ready');
     final rows = await db.query('sleep_logs', orderBy: 'wake_up DESC');
     return rows.map(SleepLog.fromDatabaseRow).toList();
   }
@@ -26,7 +24,6 @@ class SleepLogStorage {
       log.toDatabaseRow(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
-    print('sleep load query complete');
   }
 
   Future<void> update(SleepLog original, SleepLog updated) async {

@@ -12,11 +12,8 @@ class HabitEntryStorage {
   final AppDatabase _database;
 
   Future<List<HabitEntry>> load() async {
-    print('habit load begin');
     final db = await _database.database;
-    print('habit load database ready');
     final rows = await db.query('habit_entries', orderBy: 'date DESC');
-    print('habit load query complete');
     return rows.map(HabitEntry.fromDatabaseRow).toList();
   }
 

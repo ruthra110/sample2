@@ -56,14 +56,14 @@ void main() {
       'sleep_pilot_test_${DateTime.now().microsecondsSinceEpoch}.db',
     );
     await AppDatabase.useFactoryForTesting(
-      factory: databaseFactoryFfi,
+      factory: databaseFactoryFfiNoIsolate,
       path: databasePath,
     );
   });
 
   tearDown(() async {
     await AppDatabase.instance.close();
-    await databaseFactoryFfi.deleteDatabase(databasePath);
+    await databaseFactoryFfiNoIsolate.deleteDatabase(databasePath);
   });
 
   Future<void> openWelcomePage(WidgetTester tester) async {
