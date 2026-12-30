@@ -1,7 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'registration_screen.dart';
+
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
+
+  void _openRegistration(BuildContext context) {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const RegistrationScreen()));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +63,15 @@ class LoginScreen extends StatelessWidget {
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              height: 64,
+              child: OutlinedButton.icon(
+                onPressed: () => _openRegistration(context),
+                icon: const Icon(Icons.person_add_alt_1_rounded),
+                label: const Text('Create an account'),
               ),
             ),
           ],
