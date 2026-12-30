@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as path;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -189,6 +190,14 @@ void main() {
     await waitForWidget(tester, find.text('Daily habits'));
     expect(find.text('Daily habits'), findsOneWidget);
 
+    final habitDate = find.byKey(const Key('habit-entry-date'));
+    await tester.ensureVisible(habitDate);
+    await tester.tap(habitDate);
+    await tester.pumpAndSettle();
+    expect(find.text('Choose habit date'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
     for (final entry in {
       'habit-coffee': '2',
       'habit-exercise': '30',
@@ -261,6 +270,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('How did you sleep?'), findsOneWidget);
     expect(find.textContaining('Wake-up date:'), findsOneWidget);
+    final wakeUpDate = find.byKey(const Key('sleep-log-date'));
+    await tester.ensureVisible(wakeUpDate);
+    await tester.tap(wakeUpDate);
+    await tester.pumpAndSettle();
+    expect(find.text('Choose wake-up date'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    for (final (label, title) in [
+      ('Bedtime', 'Choose bedtime'),
+      ('Wake-up', 'Choose wake-up time'),
+    ]) {
+      final timeButton = find.text(label);
+      await tester.ensureVisible(timeButton);
+      await tester.tap(timeButton);
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+    }
     await tester.ensureVisible(find.byKey(const Key('sleep-log-disturbances')));
     expect(find.text('Times you woke during the night'), findsOneWidget);
     await tester.enterText(
@@ -356,6 +384,12 @@ void main() {
       () async => (await storage.load()).single.disturbanceCount,
     );
     expect(updatedDisturbanceCount, 3);
+
+    await tester.tap(find.byKey(const Key('sleep-history-delete-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('3 night wakings'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('sleep-history-delete-0')));
     await tester.pumpAndSettle();
@@ -550,6 +584,20 @@ void main() {
       expect(find.text('9:30 PM'), findsOneWidget);
       expect(find.text('6:30 AM'), findsOneWidget);
       expect(find.text('9:00 AM'), findsOneWidget);
+      for (final (name, initialTime) in [
+        ('bedtime', '9:30 PM'),
+        ('wake-up', '6:30 AM'),
+        ('daily-tip', '9:00 AM'),
+      ]) {
+        final timeButton = find.byKey(Key('notification-$name-time'));
+        await tester.ensureVisible(timeButton);
+        await tester.tap(timeButton);
+        await tester.pumpAndSettle();
+        expect(find.text('Choose reminder time'), findsOneWidget);
+        await tester.tap(find.text('OK'));
+        await tester.pumpAndSettle();
+        expect(find.text(initialTime), findsOneWidget);
+      }
       for (final name in ['bedtime', 'wake-up', 'daily-tip']) {
         expect(
           tester
@@ -566,6 +614,24 @@ void main() {
       expect(scheduler.permissionRequests, 1);
       expect(scheduler.appliedSettings?.bedtimeEnabled, isTrue);
       expect((await ReminderSettingsStorage().load()).bedtimeEnabled, isTrue);
+
+      for (final name in ['wake-up', 'daily-tip']) {
+        await tester.tap(find.byKey(Key('notification-$name-toggle')));
+        await tester.pumpAndSettle();
+      }
+      expect(scheduler.permissionRequests, 3);
+      final enabledSettings = await ReminderSettingsStorage().load();
+      expect(enabledSettings.wakeUpEnabled, isTrue);
+      expect(enabledSettings.dailyTipEnabled, isTrue);
+
+      for (final name in ['bedtime', 'wake-up', 'daily-tip']) {
+        await tester.tap(find.byKey(Key('notification-$name-toggle')));
+        await tester.pumpAndSettle();
+      }
+      final disabledSettings = await ReminderSettingsStorage().load();
+      expect(disabledSettings.bedtimeEnabled, isFalse);
+      expect(disabledSettings.wakeUpEnabled, isFalse);
+      expect(disabledSettings.dailyTipEnabled, isFalse);
     },
   );
 
@@ -674,7 +740,42 @@ void main() {
 
     expect(find.text('Your profile'), findsOneWidget);
     expect(find.text('Not provided'), findsNWidgets(4));
+
+    const imagePickerChannel = MethodChannel('plugins.flutter.io/image_picker');
+    final selectedSources = <int>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      imagePickerChannel,
+      (call) async {
+        expect(call.method, 'pickImage');
+        selectedSources.add(
+          (call.arguments as Map<Object?, Object?>)['source']! as int,
+        );
+        return null;
+      },
+    );
+    addTearDown(() {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        imagePickerChannel,
+        null,
+      );
+    });
+    for (final source in ['Choose from gallery', 'Take a photo']) {
+      await tester.tap(find.byTooltip('Change profile photo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(source));
+      await tester.pumpAndSettle();
+    }
+    expect(selectedSources, hasLength(2));
+    expect(selectedSources.first, isNot(selectedSources.last));
+
     final editProfile = find.byKey(const Key('profile-edit'));
+    await reveal(tester, editProfile);
+    await tester.tap(editProfile);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Not provided'), findsNWidgets(4));
+
     await reveal(tester, editProfile);
     await tester.tap(editProfile);
     await tester.pumpAndSettle();
