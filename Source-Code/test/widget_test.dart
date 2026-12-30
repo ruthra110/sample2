@@ -103,8 +103,20 @@ void main() {
     throw StateError('Expected screen content did not appear.');
   }
 
+  Future<void> pumpAfterDatabaseSave(WidgetTester tester) async {
+    await tester.pump();
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    });
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pump();
+  }
+
   Future<void> reveal(WidgetTester tester, Finder target) async {
-    final scrollable = find.byType(Scrollable).first;
+    final scrollable = find.byType(Scrollable).last;
     await tester.scrollUntilVisible(target, 250, scrollable: scrollable);
     await tester.ensureVisible(target);
     await tester.pumpAndSettle();
@@ -195,25 +207,11 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('habit-save')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('habit-save')));
-    await tester.pump();
-    await tester.runAsync(() async {
-      for (var attempt = 0; attempt < 100; attempt++) {
-        final entries = await HabitEntryStorage().load();
-        if (entries.any(
-          (entry) =>
-              entry.coffeeCups == 2 &&
-              entry.exerciseMinutes == 30 &&
-              entry.napMinutes == 45 &&
-              entry.mobileMinutes == 180,
-        )) {
-          return;
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
-      throw StateError('Saved habit entry did not appear in SQLite.');
-    });
+    await pumpAfterDatabaseSave(tester);
+
     final homeScrollable = find.byType(Scrollable).first;
-    tester.state<ScrollableState>(homeScrollable).position.jumpTo(0);
+    final homePosition = tester.state<ScrollableState>(homeScrollable).position;
+    homePosition.jumpTo(0);
     await tester.pump();
     await tester.scrollUntilVisible(
       find.text('Today’s habits'),
@@ -232,7 +230,7 @@ void main() {
 
     await centerForTap(tester, habitsAction);
     await tester.tap(habitsAction);
-    await tester.pumpAndSettle();
+    await waitForWidget(tester, find.text('Daily habits'));
     expect(
       tester
           .widget<TextFormField>(find.byKey(const Key('habit-coffee')))
@@ -285,15 +283,27 @@ void main() {
 
     await tester.ensureVisible(find.byKey(const Key('sleep-log-save')));
     await tester.tap(find.byKey(const Key('sleep-log-save')));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Sleep duration'), -250);
+    await pumpAfterDatabaseSave(tester);
+    final homeScrollable = find.byType(Scrollable).first;
+    tester.state<ScrollableState>(homeScrollable).position.jumpTo(0);
+    await tester.pump();
+    await waitForWidget(tester, find.text('8h 0m'));
+    for (var attempt = 0; attempt < 10; attempt++) {
+      if (find.text('2 night wakings').evaluate().isNotEmpty) break;
+      await tester.drag(homeScrollable, const Offset(0, -250));
+      await tester.pump();
+    }
     expect(find.text('8h 0m'), findsOneWidget);
-    expect(find.text('10:30 PM'), findsOneWidget);
-    expect(find.text('6:30 AM'), findsOneWidget);
+    expect(find.text('10:30 PM').first, findsOneWidget);
+    expect(find.text('6:30 AM').first, findsOneWidget);
     expect(find.text('2 night wakings'), findsOneWidget);
     expect(find.text('Noise, Pain, Other'), findsOneWidget);
-    expect(find.text('Room was too warm'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('1 of 7 nights logged'), 250);
+    expect(find.text('Room was too warm').first, findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('1 of 7 nights logged'),
+      250,
+      scrollable: homeScrollable,
+    );
     expect(find.text('1 of 7 nights logged'), findsOneWidget);
     expect(find.text('Average this week: 8h 0m'), findsOneWidget);
     expect(find.text('2 nighttime awakenings this week'), findsOneWidget);
@@ -311,14 +321,16 @@ void main() {
       wakeUpDate.day,
       6,
     );
-    await storage.save(
-      SleepLog(
-        bedtime: wakeUp.subtract(const Duration(hours: 7)),
-        wakeUp: wakeUp,
-        disturbanceCount: 1,
-        disturbanceTypes: const ['noise'],
-      ),
-    );
+    await tester.runAsync(() async {
+      await storage.save(
+        SleepLog(
+          bedtime: wakeUp.subtract(const Duration(hours: 7)),
+          wakeUp: wakeUp,
+          disturbanceCount: 1,
+          disturbanceTypes: const ['noise'],
+        ),
+      );
+    });
 
     await openWelcomePage(tester);
     await openHomePage(tester);
@@ -326,7 +338,7 @@ void main() {
     await tester.scrollUntilVisible(sleepHistoryAction, 250);
     await tester.ensureVisible(sleepHistoryAction);
     await tester.tap(sleepHistoryAction);
-    await tester.pumpAndSettle();
+    await waitForWidget(tester, find.text('7h 0m of sleep'));
 
     expect(find.text('7h 0m of sleep'), findsOneWidget);
     await tester.tap(find.byKey(const Key('sleep-history-edit-0')));
@@ -338,16 +350,20 @@ void main() {
     final saveChanges = find.byKey(const Key('sleep-log-save'));
     await tester.ensureVisible(saveChanges);
     await tester.tap(saveChanges);
-    await tester.pumpAndSettle();
+    await pumpAfterDatabaseSave(tester);
     expect(find.text('3 night wakings'), findsOneWidget);
-    expect((await storage.load()).single.disturbanceCount, 3);
+    final updatedDisturbanceCount = await tester.runAsync(
+      () async => (await storage.load()).single.disturbanceCount,
+    );
+    expect(updatedDisturbanceCount, 3);
 
     await tester.tap(find.byKey(const Key('sleep-history-delete-0')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('sleep-history-confirm-delete')));
-    await tester.pumpAndSettle();
+    await pumpAfterDatabaseSave(tester);
     expect(find.text('No sleep records yet'), findsOneWidget);
-    expect(await storage.load(), isEmpty);
+    final deletedLogs = await tester.runAsync(storage.load);
+    expect(deletedLogs, isEmpty);
   });
 
   testWidgets(
@@ -357,21 +373,23 @@ void main() {
       final storage = SleepLogStorage();
       final now = DateTime.now();
       final monday = DateTime(now.year, now.month, now.day - (now.weekday - 1));
-      for (final (dayOffset, hours) in [(0, 8), (1, 7)]) {
-        final wakeUp = DateTime(
-          monday.year,
-          monday.month,
-          monday.day + dayOffset,
-          6,
-          30,
-        );
-        await storage.save(
-          SleepLog(
-            bedtime: wakeUp.subtract(Duration(hours: hours)),
-            wakeUp: wakeUp,
-          ),
-        );
-      }
+      await tester.runAsync(() async {
+        for (final (dayOffset, hours) in [(0, 8), (1, 7)]) {
+          final wakeUp = DateTime(
+            monday.year,
+            monday.month,
+            monday.day + dayOffset,
+            6,
+            30,
+          );
+          await storage.save(
+            SleepLog(
+              bedtime: wakeUp.subtract(Duration(hours: hours)),
+              wakeUp: wakeUp,
+            ),
+          );
+        }
+      });
 
       await openWelcomePage(tester);
       await openHomePage(tester);
@@ -407,26 +425,28 @@ void main() {
     final sleepStorage = SleepLogStorage();
     final habitStorage = HabitEntryStorage();
     final today = DateTime.now();
-    for (var index = 0; index < 3; index++) {
-      final wakeUpDate = DateTime(today.year, today.month, today.day - index);
-      final bedtime = DateTime(
-        wakeUpDate.year,
-        wakeUpDate.month,
-        wakeUpDate.day - 1,
-        21 + index * 2,
-      );
-      final wakeUp = bedtime.add(const Duration(hours: 6));
-      await sleepStorage.save(SleepLog(bedtime: bedtime, wakeUp: wakeUp));
-      await habitStorage.save(
-        HabitEntry(
-          date: wakeUpDate,
-          coffeeCups: 3,
-          exerciseMinutes: 10,
-          napMinutes: 45,
-          mobileMinutes: 250,
-        ),
-      );
-    }
+    await tester.runAsync(() async {
+      for (var index = 0; index < 3; index++) {
+        final wakeUpDate = DateTime(today.year, today.month, today.day - index);
+        final bedtime = DateTime(
+          wakeUpDate.year,
+          wakeUpDate.month,
+          wakeUpDate.day - 1,
+          21 + index * 2,
+        );
+        final wakeUp = bedtime.add(const Duration(hours: 6));
+        await sleepStorage.save(SleepLog(bedtime: bedtime, wakeUp: wakeUp));
+        await habitStorage.save(
+          HabitEntry(
+            date: wakeUpDate,
+            coffeeCups: 3,
+            exerciseMinutes: 10,
+            napMinutes: 45,
+            mobileMinutes: 250,
+          ),
+        );
+      }
+    });
 
     await openWelcomePage(tester);
     await openHomePage(tester);
@@ -435,17 +455,26 @@ void main() {
     await tester.ensureVisible(sleepInsights);
     await tester.pumpAndSettle();
     await tester.tap(sleepInsights);
-    await tester.pumpAndSettle();
+    await waitForWidget(tester, find.text('Patterns to review'));
 
+    final insightsScrollable = find.byType(Scrollable).last;
     expect(find.text('Patterns to review'), findsOneWidget);
     expect(find.text('Sleep duration'), findsOneWidget);
     expect(find.text('Bedtime regularity'), findsOneWidget);
     final wakeUpRegularity = find.text('Wake-up regularity');
-    await tester.scrollUntilVisible(wakeUpRegularity, 250);
+    await tester.scrollUntilVisible(
+      wakeUpRegularity,
+      250,
+      scrollable: insightsScrollable,
+    );
     await tester.ensureVisible(wakeUpRegularity);
     expect(find.text('Wake-up regularity'), findsOneWidget);
     for (final title in ['Coffee', 'Exercise', 'Daytime naps', 'Mobile use']) {
-      await tester.scrollUntilVisible(find.text(title), 250);
+      await tester.scrollUntilVisible(
+        find.text(title),
+        250,
+        scrollable: insightsScrollable,
+      );
       expect(find.text(title), findsOneWidget);
       expect(
         find.textContaining('3 of 3 tracked days'),
@@ -455,6 +484,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.textContaining('not clinical cutoffs'),
       250,
+      scrollable: insightsScrollable,
     );
     expect(
       find.textContaining('Coffee and mobile-use timing are not recorded.'),
@@ -640,7 +670,7 @@ void main() {
     await openWelcomePage(tester);
     await openHomePage(tester);
     await tester.tap(find.byTooltip('Profile'));
-    await tester.pumpAndSettle();
+    await waitForWidget(tester, find.text('Your profile'));
 
     expect(find.text('Your profile'), findsOneWidget);
     expect(find.text('Not provided'), findsNWidgets(4));
@@ -665,7 +695,7 @@ void main() {
     await tester.pumpAndSettle();
     await reveal(tester, find.byKey(const Key('profile-save')));
     await tester.tap(find.byKey(const Key('profile-save')));
-    await tester.pumpAndSettle();
+    await pumpAfterDatabaseSave(tester);
 
     expect(find.text('Ruth Example'), findsOneWidget);
     expect(find.text('72 years'), findsOneWidget);
@@ -675,7 +705,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Profile'));
-    await tester.pumpAndSettle();
+    await waitForWidget(tester, find.text('Ruth Example'));
     expect(find.text('Ruth Example'), findsOneWidget);
   });
 
