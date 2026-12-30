@@ -50,8 +50,7 @@ class _LoginScreenState extends State<LoginScreen> {
         title: const Text('Log in'),
         actions: [
           const VoiceAssistanceButton(
-            text:
-                'Log in. Enter your email address and password, or choose forgot password. Authentication is not connected and your details are not sent.',
+            text: 'Log in. Enter your email address and password, or choose forgot password. Authentication is not connected and your details are not sent.',
           ),
         ],
       ),

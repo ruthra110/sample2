@@ -35,8 +35,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         title: const Text('Reset password'),
         actions: [
           const VoiceAssistanceButton(
-            text:
-                'Reset password. Enter your email address. Password reset is not connected and no email will be sent.',
+            text: 'Reset password. Enter your email address. Password reset is not connected and no email will be sent.',
           ),
         ],
       ),

@@ -420,8 +420,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         title: const Text('Profile'),
         actions: [
           const VoiceAssistanceButton(
-            text:
-                'Profile. View or edit your personal details and profile photo.',
+            text: 'Profile. View or edit your personal details and profile photo.',
           ),
         ],
       ),

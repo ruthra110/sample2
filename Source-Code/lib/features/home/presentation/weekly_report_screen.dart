@@ -33,8 +33,7 @@ class WeeklyReportScreen extends StatelessWidget {
         title: const Text('Weekly report'),
         actions: [
           const VoiceAssistanceButton(
-            text:
-                'Weekly sleep report. View sleep duration for each of the seven days and compare bedtime-to-wake-up intervals.',
+            text: 'Weekly sleep report. View sleep duration for each of the seven days and compare bedtime-to-wake-up intervals.',
           ),
         ],
       ),

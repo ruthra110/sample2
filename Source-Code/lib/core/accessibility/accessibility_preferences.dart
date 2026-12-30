@@ -83,9 +83,8 @@ class AccessibilityPreferencesStorage {
 }
 
 class AccessibilityPreferencesController extends ChangeNotifier {
-  AccessibilityPreferencesController({
-    AccessibilityPreferencesStorage? storage,
-  }) : _storage = storage ?? AccessibilityPreferencesStorage();
+  AccessibilityPreferencesController({AccessibilityPreferencesStorage? storage})
+    : _storage = storage ?? AccessibilityPreferencesStorage();
 
   final AccessibilityPreferencesStorage _storage;
   AccessibilityPreferences _preferences = const AccessibilityPreferences();
@@ -98,7 +97,8 @@ class AccessibilityPreferencesController extends ChangeNotifier {
       _preferences = await _storage.load();
       loadError = null;
     } on PlatformException catch (error) {
-      loadError = 'Accessibility preferences could not be loaded: '
+      loadError =
+          'Accessibility preferences could not be loaded: '
           '${error.message ?? error.code}';
     } on FormatException catch (error) {
       loadError = 'Accessibility preferences could not be loaded: $error';

@@ -160,8 +160,7 @@ class _SleepHistoryScreenState extends State<SleepHistoryScreen> {
         title: const Text('Sleep history'),
         actions: [
           const VoiceAssistanceButton(
-            text:
-                'Sleep history. Review your saved sleep records. Each record has options to edit or delete it.',
+            text: 'Sleep history. Review your saved sleep records. Each record has options to edit or delete it.',
           ),
         ],
       ),

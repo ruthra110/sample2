@@ -34,8 +34,7 @@ class WelcomeScreen extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerRight,
                   child: VoiceAssistanceButton(
-                    text:
-                        'Welcome to Sleep Pilot. Get started to explore sleep tracking, or log in to view the login form.',
+                    text: 'Welcome to Sleep Pilot. Get started to explore sleep tracking, or log in to view the login form.',
                   ),
                 ),
                 Center(

@@ -44,8 +44,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         title: const Text('Create account'),
         actions: [
           const VoiceAssistanceButton(
-            text:
-                'Create account. Enter your name, age, email, phone number, and password. Account creation is not connected and your details are not sent.',
+            text: 'Create account. Enter your name, age, email, phone number, and password. Account creation is not connected and your details are not sent.',
           ),
         ],
       ),

@@ -232,8 +232,7 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
         title: const Text('Habit tracker'),
         actions: [
           const VoiceAssistanceButton(
-            text:
-                'Daily habit tracker. Record coffee, exercise, daytime naps, and mobile use for the selected date.',
+            text: 'Daily habit tracker. Record coffee, exercise, daytime naps, and mobile use for the selected date.',
           ),
         ],
       ),

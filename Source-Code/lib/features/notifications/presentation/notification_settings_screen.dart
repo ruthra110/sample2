@@ -252,8 +252,7 @@ class _NotificationSettingsScreenState
         title: const Text('Notifications'),
         actions: [
           const VoiceAssistanceButton(
-            text:
-                'Notification settings. Turn on bedtime, wake-up, or daily sleep tip reminders, then choose the time for each.',
+            text: 'Notification settings. Turn on bedtime, wake-up, or daily sleep tip reminders, then choose the time for each.',
           ),
         ],
       ),

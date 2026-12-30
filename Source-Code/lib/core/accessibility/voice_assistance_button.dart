@@ -7,18 +7,13 @@ import 'accessibility_preferences.dart';
 class VoiceAssistanceButton extends StatelessWidget {
   static final _engine = FlutterTts();
 
-  const VoiceAssistanceButton({
-    super.key,
-    required this.text,
-  });
+  const VoiceAssistanceButton({super.key, required this.text});
 
   final String text;
 
   @override
   Widget build(BuildContext context) {
-    final preferences = AccessibilityPreferencesScope.of(
-      context,
-    ).preferences;
+    final preferences = AccessibilityPreferencesScope.of(context).preferences;
     if (!preferences.voiceAssistanceEnabled) return const SizedBox.shrink();
 
     return IconButton(

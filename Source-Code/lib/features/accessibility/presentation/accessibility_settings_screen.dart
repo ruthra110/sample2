@@ -16,8 +16,11 @@ class AccessibilitySettingsScreen extends StatelessWidget {
       await controller.update(settings);
     } on PlatformException catch (error) {
       if (context.mounted) {
-        _showError(context, 'Could not save accessibility settings: '
-            '${error.message ?? error.code}');
+        _showError(
+          context,
+          'Could not save accessibility settings: '
+          '${error.message ?? error.code}',
+        );
       }
     } on StateError catch (error) {
       if (context.mounted) _showError(context, error.message.toString());
@@ -25,9 +28,8 @@ class AccessibilitySettingsScreen extends StatelessWidget {
   }
 
   void _showError(BuildContext context, String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -42,8 +44,7 @@ class AccessibilitySettingsScreen extends StatelessWidget {
         title: const Text('Accessibility'),
         actions: [
           VoiceAssistanceButton(
-            text:
-                'Accessibility settings. Adjust text size, contrast, voice assistance, and navigation.',
+            text: 'Accessibility settings. Adjust text size, contrast, voice assistance, and navigation.',
           ),
         ],
       ),
@@ -118,7 +119,10 @@ class AccessibilitySettingsScreen extends StatelessWidget {
                   controller,
                   preferences.copyWith(highContrast: enabled),
                 ),
-                title: Text('High contrast', style: theme.textTheme.titleMedium),
+                title: Text(
+                  'High contrast',
+                  style: theme.textTheme.titleMedium,
+                ),
                 subtitle: Text(
                   'Use stronger text and control outlines for easier viewing.',
                   style: theme.textTheme.bodyMedium?.copyWith(

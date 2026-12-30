@@ -215,8 +215,7 @@ class _SleepInsightsScreenState extends State<SleepInsightsScreen> {
         title: const Text('Sleep insights'),
         actions: [
           const VoiceAssistanceButton(
-            text:
-                'Sleep insights. Review general prompts about recent sleep duration, schedule regularity, and recorded habits. These are not a medical assessment.',
+            text: 'Sleep insights. Review general prompts about recent sleep duration, schedule regularity, and recorded habits. These are not a medical assessment.',
           ),
         ],
       ),

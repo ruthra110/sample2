@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sleep_pilot/app.dart';
+import 'package:sleep_pilot/core/accessibility/accessibility_preferences.dart';
+import 'package:sleep_pilot/core/theme/app_theme.dart';
 import 'package:sleep_pilot/features/habits/data/habit_entry_storage.dart';
 import 'package:sleep_pilot/features/notifications/data/reminder_settings_storage.dart';
 import 'package:sleep_pilot/features/notifications/data/sleep_notification_service.dart';
@@ -56,6 +58,19 @@ void main() {
     expect(find.text('Not logged'), findsOneWidget);
     expect(find.text('Bedtime'), findsOneWidget);
     expect(find.text('Wake-up'), findsOneWidget);
+    final scrollable = tester.state<ScrollableState>(find.byType(Scrollable));
+    print(
+      'scrollables=${find.byType(Scrollable).evaluate().length}, '
+      'lists=${find.byType(ListView).evaluate().length}, '
+      'weekly=${find.text('Weekly progress').evaluate().length}, '
+      'max=${scrollable.position.maxScrollExtent}',
+    );
+    await tester.drag(find.byType(Scrollable), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    print(
+      'after drag offset=${scrollable.position.pixels}, '
+      'weekly=${find.text('Weekly progress').evaluate().length}',
+    );
     await tester.scrollUntilVisible(find.text('Weekly progress'), 250);
     expect(find.text('0 of 7 nights logged'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Today’s habits'), 250);
@@ -379,8 +394,15 @@ void main() {
       expect(settings.dailyTipEnabled, isFalse);
 
       final scheduler = _FakeSleepReminderScheduler();
+      final accessibility = AccessibilityPreferencesController();
+      await accessibility.load();
       await tester.pumpWidget(
-        MaterialApp(home: NotificationSettingsScreen(scheduler: scheduler)),
+        AccessibilityPreferencesScope(
+          controller: accessibility,
+          child: MaterialApp(
+            home: NotificationSettingsScreen(scheduler: scheduler),
+          ),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -411,8 +433,15 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues({});
     final scheduler = _FakeSleepReminderScheduler(permissionGranted: false);
+    final accessibility = AccessibilityPreferencesController();
+    await accessibility.load();
     await tester.pumpWidget(
-      MaterialApp(home: NotificationSettingsScreen(scheduler: scheduler)),
+      AccessibilityPreferencesScope(
+        controller: accessibility,
+        child: MaterialApp(
+          home: NotificationSettingsScreen(scheduler: scheduler),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -426,6 +455,69 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'Accessibility settings update global display and voice options',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await openWelcomePage(tester);
+      await tester.tap(find.text('Get started'));
+      await tester.pumpAndSettle();
+
+      final accessibility = find.byKey(
+        const Key('home-accessibility-settings'),
+      );
+      await tester.scrollUntilVisible(accessibility, 250);
+      await tester.ensureVisible(accessibility);
+      await tester.tap(accessibility);
+      await tester.pumpAndSettle();
+
+      final settingsStorage = AccessibilityPreferencesStorage();
+      expect((await settingsStorage.load()).textScaleFactor, 1.25);
+      expect(
+        tester
+            .widget<SwitchListTile>(
+              find.byKey(const Key('accessibility-high-contrast')),
+            )
+            .value,
+        isFalse,
+      );
+      expect(
+        tester
+            .widget<SwitchListTile>(
+              find.byKey(const Key('accessibility-voice-assistance')),
+            )
+            .value,
+        isTrue,
+      );
+
+      await tester.tap(find.byKey(const Key('accessibility-text-scale-1.0')));
+      await tester.pumpAndSettle();
+      expect((await settingsStorage.load()).textScaleFactor, 1.0);
+      expect(
+        MediaQuery.textScalerOf(
+          tester.element(find.text('Make Sleep Pilot easier to use')),
+        ).scale(14),
+        closeTo(14, 0.1),
+      );
+
+      await tester.tap(find.byKey(const Key('accessibility-high-contrast')));
+      await tester.pumpAndSettle();
+      expect((await settingsStorage.load()).highContrast, isTrue);
+      expect(
+        Theme.of(tester.element(find.text('Easy navigation')))
+            .colorScheme
+            .primary,
+        AppTheme.highContrastLight.colorScheme.primary,
+      );
+      expect(find.byTooltip('Read this screen aloud'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('accessibility-voice-assistance')));
+      await tester.pumpAndSettle();
+      expect((await settingsStorage.load()).voiceAssistanceEnabled, isFalse);
+      expect(find.byTooltip('Read this screen aloud'), findsNothing);
+    },
+  );
 
   testWidgets('Profile details can be edited and saved locally', (
     tester,
