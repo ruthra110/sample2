@@ -18,7 +18,7 @@ flutter build apk --release
 - `lib/features/profile/` contains editable profile details and the local photo picker.
 - `lib/features/sleep/` contains local sleep logging, history, and storage.
 - `lib/features/habits/` contains daily coffee, exercise, nap, and mobile-usage tracking.
-- `lib/features/home/presentation/` contains the home screen.
+- `lib/features/home/presentation/` contains the home screen and seven-day sleep report.
 - `android/` contains the Android application wrapper.
 - `test/` contains widget tests.
 
@@ -30,5 +30,7 @@ their nighttime awakenings and can select noise, pain, and other disturbance
 types with optional notes. The dashboard displays these manually recorded
 details; it does not detect disturbances automatically.
 Sleep history lets users review, edit, and delete saved records.
+The weekly report charts nightly sleep duration against an eight-hour goal and
+shows each bedtime-to-wake-up interval for the current week.
 Daily habit entries are stored locally and can be updated for the current day.
 

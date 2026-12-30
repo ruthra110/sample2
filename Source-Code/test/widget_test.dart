@@ -195,6 +195,56 @@ void main() {
     expect(await storage.load(), isEmpty);
   });
 
+  testWidgets(
+    'Weekly report charts sleep duration and schedule for seven days',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final storage = SleepLogStorage();
+      final now = DateTime.now();
+      final monday = DateTime(now.year, now.month, now.day - (now.weekday - 1));
+      for (final (dayOffset, hours) in [(0, 8), (1, 7)]) {
+        final wakeUp = DateTime(
+          monday.year,
+          monday.month,
+          monday.day + dayOffset,
+          6,
+          30,
+        );
+        await storage.save(
+          SleepLog(
+            bedtime: wakeUp.subtract(Duration(hours: hours)),
+            wakeUp: wakeUp,
+          ),
+        );
+      }
+
+      await openWelcomePage(tester);
+      await tester.tap(find.text('Get started'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Weekly report'), 250);
+      await tester.drag(find.byType(ListView).first, const Offset(0, -40));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Weekly report'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Your sleep this week'), findsOneWidget);
+      expect(find.text('2 of 7'), findsOneWidget);
+      expect(find.text('7h 30m'), findsOneWidget);
+      expect(find.text('Sleep duration'), findsOneWidget);
+      for (var index = 0; index < 7; index++) {
+        expect(find.byKey(Key('weekly-report-bar-$index')), findsOneWidget);
+      }
+      await tester.scrollUntilVisible(find.text('Sleep schedule'), 250);
+      expect(find.text('Sleep schedule'), findsOneWidget);
+      for (var index = 0; index < 7; index++) {
+        expect(
+          find.byKey(Key('weekly-report-schedule-$index')),
+          findsOneWidget,
+        );
+      }
+    },
+  );
+
   testWidgets('Profile details can be edited and saved locally', (
     tester,
   ) async {

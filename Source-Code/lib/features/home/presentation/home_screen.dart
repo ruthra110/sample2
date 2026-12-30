@@ -6,6 +6,7 @@ import '../../profile/presentation/profile_screen.dart';
 import '../../sleep/data/sleep_log_storage.dart';
 import '../../sleep/presentation/sleep_history_screen.dart';
 import '../../sleep/presentation/sleep_log_screen.dart';
+import 'weekly_report_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -47,6 +48,14 @@ class _HomeScreenState extends State<HomeScreen> {
         _sleepLogs = _sleepLogStorage.load();
       });
     }
+  }
+
+  void _openWeeklyReport(List<SleepLog?> entries) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => WeeklyReportScreen(entries: entries),
+      ),
+    );
   }
 
   void _openProfile() {
@@ -219,6 +228,13 @@ class _HomeScreenState extends State<HomeScreen> {
           title: 'View profile',
           description: 'Update your personal details and photo.',
           onTap: _openProfile,
+        ),
+        const SizedBox(height: 14),
+        _QuickActionCard(
+          icon: Icons.bar_chart_rounded,
+          title: 'Weekly report',
+          description: 'Explore your seven-day sleep patterns.',
+          onTap: () => _openWeeklyReport(weekLogs),
         ),
         const SizedBox(height: 28),
         Text('Small steps for better rest', style: theme.textTheme.titleLarge),
