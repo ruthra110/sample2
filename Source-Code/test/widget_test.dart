@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as path;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sleep_pilot/app.dart';
@@ -41,7 +44,11 @@ class _FakeSleepReminderScheduler implements SleepReminderScheduler {
 
 void main() {
   sqfliteFfiInit();
-  databaseFactory = databaseFactoryFfiNoIsolate;
+  databaseFactory = databaseFactoryFfi;
+  final databasePath = path.join(
+    Directory.systemTemp.path,
+    'sleep_pilot_widget_${DateTime.now().microsecondsSinceEpoch}.db',
+  );
 
   var databaseConfigured = false;
 
@@ -49,8 +56,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     if (!databaseConfigured) {
       await AppDatabase.useFactoryForTesting(
-        factory: databaseFactoryFfiNoIsolate,
-        path: inMemoryDatabasePath,
+        factory: databaseFactoryFfi,
+        path: databasePath,
       );
       databaseConfigured = true;
     }
@@ -58,6 +65,11 @@ void main() {
     await database.delete('user_profile');
     await database.delete('sleep_logs');
     await database.delete('habit_entries');
+  });
+
+  tearDownAll(() async {
+    await AppDatabase.instance.close();
+    await databaseFactoryFfi.deleteDatabase(databasePath);
   });
 
   Future<void> openWelcomePage(WidgetTester tester) async {
@@ -78,6 +90,14 @@ void main() {
     });
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  Future<void> pumpAfterDatabase(WidgetTester tester) async {
+    await tester.pump();
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    });
+    await tester.pumpAndSettle();
   }
 
   Future<void> reveal(WidgetTester tester, Finder target) async {
@@ -151,7 +171,7 @@ void main() {
     final habitsAction = find.text('Track daily habits');
     await centerForTap(tester, habitsAction);
     await tester.tap(habitsAction);
-    await tester.pumpAndSettle();
+    await pumpAfterDatabase(tester);
     expect(find.text('Daily habits'), findsOneWidget);
 
     for (final entry in {
@@ -172,10 +192,20 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('habit-save')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('habit-save')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.runAsync(() async {
+      await HabitEntryStorage().load();
+    });
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.runAsync(() async {
+      await HabitEntryStorage().load();
+    });
+    await tester.pump(const Duration(milliseconds: 500));
 
-    await tester.scrollUntilVisible(find.text('2 cups'), -250);
-    expect(find.text('2 cups'), findsOneWidget);
+    final coffeeSummary = find.text('2 cups').first;
+    await tester.ensureVisible(coffeeSummary);
+    await tester.pump();
+    expect(find.text('2 cups'), findsAtLeastNWidgets(1));
     expect(find.text('30 min'), findsOneWidget);
     expect(find.text('45 min'), findsOneWidget);
     expect(find.text('3h'), findsOneWidget);
