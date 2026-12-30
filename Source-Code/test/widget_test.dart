@@ -202,6 +202,9 @@ void main() {
     });
     await tester.pump(const Duration(milliseconds: 500));
 
+    print(
+      'tracker=${find.text('Daily habits').evaluate().length}, home=${find.text('Rest well,\\nfeel your best.').evaluate().length}, coffee=${find.text('2 cups').evaluate().length}, exercise=${find.text('30 min').evaluate().length}',
+    );
     final coffeeSummary = find.text('2 cups').first;
     await tester.ensureVisible(coffeeSummary);
     await tester.pump();
