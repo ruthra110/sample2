@@ -13,10 +13,7 @@ class SleepLogStorage {
 
   Future<List<SleepLog>> load() async {
     final db = await _database.database;
-    final rows = await db.query(
-      'sleep_logs',
-      orderBy: 'wake_up DESC',
-    );
+    final rows = await db.query('sleep_logs', orderBy: 'wake_up DESC');
     return rows.map(SleepLog.fromDatabaseRow).toList();
   }
 

@@ -1,14 +1,21 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as path;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sleep_pilot/app.dart';
 import 'package:sleep_pilot/core/accessibility/accessibility_preferences.dart';
+import 'package:sleep_pilot/core/data/app_database.dart';
 import 'package:sleep_pilot/core/theme/app_theme.dart';
 import 'package:sleep_pilot/features/habits/data/habit_entry_storage.dart';
 import 'package:sleep_pilot/features/notifications/data/reminder_settings_storage.dart';
 import 'package:sleep_pilot/features/notifications/data/sleep_notification_service.dart';
 import 'package:sleep_pilot/features/notifications/presentation/notification_settings_screen.dart';
+import 'package:sleep_pilot/features/profile/data/profile_storage.dart';
 import 'package:sleep_pilot/features/sleep/data/sleep_log_storage.dart';
 import 'package:sleep_pilot/features/tips/domain/sleep_tip_content.dart';
 
@@ -38,6 +45,27 @@ class _FakeSleepReminderScheduler implements SleepReminderScheduler {
 }
 
 void main() {
+  late String databasePath;
+
+  setUpAll(sqfliteFfiInit);
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    databasePath = path.join(
+      Directory.systemTemp.path,
+      'sleep_pilot_test_${DateTime.now().microsecondsSinceEpoch}.db',
+    );
+    await AppDatabase.useFactoryForTesting(
+      factory: databaseFactoryFfi,
+      path: databasePath,
+    );
+  });
+
+  tearDown(() async {
+    await AppDatabase.instance.close();
+    await databaseFactoryFfi.deleteDatabase(databasePath);
+  });
+
   Future<void> openWelcomePage(WidgetTester tester) async {
     await tester.pumpWidget(const SleepPilotApp());
     expect(find.text('Sleep Pilot'), findsOneWidget);
@@ -109,6 +137,66 @@ void main() {
     expect(find.text('Keep a steady routine'), findsOneWidget);
     expect(find.text('Wind down gently'), findsOneWidget);
   });
+
+  test(
+    'Existing profile, sleep, and habit data migrates into SQLite',
+    () async {
+      final wakeUp = DateTime(2026, 12, 30, 6);
+      final sleepLog = SleepLog(
+        bedtime: wakeUp.subtract(const Duration(hours: 7)),
+        wakeUp: wakeUp,
+        disturbanceCount: 1,
+        disturbanceTypes: const ['noise'],
+        disturbanceNotes: 'Street noise',
+      );
+      final habitEntry = HabitEntry(
+        date: DateTime(2026, 12, 30),
+        coffeeCups: 1,
+        exerciseMinutes: 20,
+        napMinutes: 0,
+        mobileMinutes: 90,
+      );
+      final profile = UserProfile(
+        name: 'Ruth Example',
+        age: '72',
+        email: 'ruth@example.com',
+        phoneNumber: '+15552345678',
+      );
+      SharedPreferences.setMockInitialValues({
+        'sleep_pilot.profile.v1': jsonEncode(profile.toJson()),
+        'sleep_pilot.sleep_logs.v1': jsonEncode([sleepLog.toJson()]),
+        'sleep_pilot.habit_entries.v1': jsonEncode([habitEntry.toJson()]),
+      });
+
+      final savedProfile = await ProfileStorage().load();
+      final savedSleep = await SleepLogStorage().load();
+      final savedHabits = await HabitEntryStorage().load();
+      expect(savedProfile.name, profile.name);
+      expect(savedProfile.photoBase64, isNull);
+      expect(savedSleep.single.toJson(), sleepLog.toJson());
+      expect(savedHabits.single.toJson(), habitEntry.toJson());
+
+      final preferences = await SharedPreferences.getInstance();
+      expect(preferences.containsKey('sleep_pilot.profile.v1'), isFalse);
+      expect(preferences.containsKey('sleep_pilot.sleep_logs.v1'), isFalse);
+      expect(preferences.containsKey('sleep_pilot.habit_entries.v1'), isFalse);
+
+      await AppDatabase.instance.close();
+      await AppDatabase.useFactoryForTesting(
+        factory: databaseFactoryFfi,
+        path: databasePath,
+      );
+      expect((await ProfileStorage().load()).name, profile.name);
+      expect(
+        (await SleepLogStorage().load()).single.toJson(),
+        sleepLog.toJson(),
+      );
+      expect(
+        (await HabitEntryStorage().load()).single.toJson(),
+        habitEntry.toJson(),
+      );
+    },
+  );
 
   testWidgets('Daily habits can be saved and shown on the dashboard', (
     tester,

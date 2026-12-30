@@ -70,9 +70,9 @@ class HabitEntry {
     'mobile_minutes': mobileMinutes,
   };
 
-  String get dateKey =>
-      DateTime(date.year, date.month, date.day).toIso8601String().substring(
-        0,
-        10,
-      );
+  String get dateKey => DateTime(
+    date.year,
+    date.month,
+    date.day,
+  ).toIso8601String().substring(0, 10);
 }
