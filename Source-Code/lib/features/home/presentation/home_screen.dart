@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../habits/data/habit_entry_storage.dart';
 import '../../habits/presentation/habit_tracker_screen.dart';
+import '../../insights/presentation/sleep_insights_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../sleep/data/sleep_log_storage.dart';
 import '../../sleep/presentation/sleep_history_screen.dart';
@@ -61,6 +62,12 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openProfile() {
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen()));
+  }
+
+  void _openSleepInsights() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const SleepInsightsScreen()),
+    );
   }
 
   Future<void> _openHabitTracker() async {
@@ -231,10 +238,19 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 14),
         _QuickActionCard(
+          key: const Key('home-weekly-report'),
           icon: Icons.bar_chart_rounded,
           title: 'Weekly report',
           description: 'Explore your seven-day sleep patterns.',
           onTap: () => _openWeeklyReport(weekLogs),
+        ),
+        const SizedBox(height: 14),
+        _QuickActionCard(
+          key: const Key('home-sleep-insights'),
+          icon: Icons.lightbulb_outline_rounded,
+          title: 'Sleep insights',
+          description: 'Review schedule patterns and daily habits.',
+          onTap: _openSleepInsights,
         ),
         const SizedBox(height: 28),
         Text('Small steps for better rest', style: theme.textTheme.titleLarge),
@@ -694,6 +710,7 @@ class _DisturbanceSummaryCard extends StatelessWidget {
 
 class _QuickActionCard extends StatelessWidget {
   const _QuickActionCard({
+    super.key,
     required this.icon,
     required this.title,
     required this.description,

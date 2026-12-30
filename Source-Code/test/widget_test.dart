@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sleep_pilot/app.dart';
+import 'package:sleep_pilot/features/habits/data/habit_entry_storage.dart';
 import 'package:sleep_pilot/features/sleep/data/sleep_log_storage.dart';
 
 void main() {
@@ -221,10 +222,11 @@ void main() {
       await openWelcomePage(tester);
       await tester.tap(find.text('Get started'));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('Weekly report'), 250);
-      await tester.drag(find.byType(ListView).first, const Offset(0, -40));
+      final weeklyReport = find.byKey(const Key('home-weekly-report'));
+      await tester.scrollUntilVisible(weeklyReport, 250);
+      await tester.ensureVisible(weeklyReport);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Weekly report'));
+      await tester.tap(weeklyReport);
       await tester.pumpAndSettle();
 
       expect(find.text('Your sleep this week'), findsOneWidget);
@@ -244,6 +246,66 @@ void main() {
       }
     },
   );
+
+  testWidgets('Sleep insights identify recorded sleep and habit patterns', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final sleepStorage = SleepLogStorage();
+    final habitStorage = HabitEntryStorage();
+    final today = DateTime.now();
+    for (var index = 0; index < 3; index++) {
+      final wakeUpDate = DateTime(today.year, today.month, today.day - index);
+      final bedtime = DateTime(
+        wakeUpDate.year,
+        wakeUpDate.month,
+        wakeUpDate.day - 1,
+        21 + index * 2,
+      );
+      final wakeUp = bedtime.add(const Duration(hours: 6));
+      await sleepStorage.save(SleepLog(bedtime: bedtime, wakeUp: wakeUp));
+      await habitStorage.save(
+        HabitEntry(
+          date: wakeUpDate,
+          coffeeCups: 3,
+          exerciseMinutes: 10,
+          napMinutes: 45,
+          mobileMinutes: 250,
+        ),
+      );
+    }
+
+    await openWelcomePage(tester);
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+    final sleepInsights = find.byKey(const Key('home-sleep-insights'));
+    await tester.scrollUntilVisible(sleepInsights, 250);
+    await tester.ensureVisible(sleepInsights);
+    await tester.pumpAndSettle();
+    await tester.tap(sleepInsights);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Patterns to review'), findsOneWidget);
+    expect(find.text('Sleep duration'), findsOneWidget);
+    expect(find.text('Bedtime regularity'), findsOneWidget);
+    expect(find.text('Wake-up regularity'), findsOneWidget);
+    for (final title in ['Coffee', 'Exercise', 'Daytime naps', 'Mobile use']) {
+      await tester.scrollUntilVisible(find.text(title), 250);
+      expect(find.text(title), findsOneWidget);
+      expect(
+        find.textContaining('3 of 3 tracked days'),
+        findsAtLeastNWidgets(1),
+      );
+    }
+    await tester.scrollUntilVisible(
+      find.textContaining('not clinical cutoffs'),
+      250,
+    );
+    expect(
+      find.textContaining('Coffee and mobile-use timing are not recorded.'),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('Profile details can be edited and saved locally', (
     tester,
