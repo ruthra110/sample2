@@ -27,7 +27,9 @@ void main() {
     expect(find.text('Wind down gently'), findsOneWidget);
   });
 
-  testWidgets('Profile details can be edited and saved locally', (tester) async {
+  testWidgets('Profile details can be edited and saved locally', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     await openWelcomePage(tester);
     await tester.tap(find.text('Get started'));
@@ -37,6 +39,7 @@ void main() {
 
     expect(find.text('Your profile'), findsOneWidget);
     expect(find.text('Not provided'), findsNWidgets(4));
+    await tester.scrollUntilVisible(find.byKey(const Key('profile-edit')), 250);
     await tester.tap(find.byKey(const Key('profile-edit')));
     await tester.pumpAndSettle();
 
