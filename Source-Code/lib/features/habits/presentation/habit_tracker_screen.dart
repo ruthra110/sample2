@@ -109,9 +109,7 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
         _entriesFuture = Future.value(entries);
       });
       widget.onSaved?.call();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Daily habits saved on this device.')),
-      );
+      Navigator.of(context).pop(true);
     } on PlatformException catch (error) {
       if (mounted) {
         _showError(

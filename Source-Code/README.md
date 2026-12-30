@@ -17,7 +17,7 @@ flutter build apk --release
 - `lib/features/auth/presentation/` contains login, registration, and password-reset previews; authentication and reset delivery are not connected.
 - `lib/features/profile/` contains editable profile details and the local photo picker.
 - `lib/features/sleep/` contains local sleep logging and storage.
-- `lib/features/habits/` contains the daily habit tracker and local entries.
+- `lib/features/habits/` contains daily coffee, exercise, nap, and mobile-usage tracking.
 - `lib/features/home/presentation/` contains the home screen.
 - `android/` contains the Android application wrapper.
 - `test/` contains widget tests.
@@ -29,6 +29,5 @@ Sleep logs are also kept locally and drive the dashboard summaries. Users record
 their nighttime awakenings and can select noise, pain, and other disturbance
 types with optional notes. The dashboard displays these manually recorded
 details; it does not detect disturbances automatically.
-Coffee intake, exercise, daytime naps, and mobile usage are logged daily and
-stored locally on the device.
+Daily habit entries are stored locally and can be updated for the current day.
 

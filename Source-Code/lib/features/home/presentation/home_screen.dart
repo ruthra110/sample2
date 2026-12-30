@@ -15,15 +15,15 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _sleepLogStorage = SleepLogStorage();
-  final _habitEntryStorage = HabitEntryStorage();
+  final _habitStorage = HabitEntryStorage();
   late Future<List<SleepLog>> _sleepLogs;
-  late Future<List<HabitEntry>> _habitEntries;
+  late Future<HabitEntry?> _todayHabits;
 
   @override
   void initState() {
     super.initState();
     _sleepLogs = _sleepLogStorage.load();
-    _habitEntries = _habitEntryStorage.load();
+    _todayHabits = _loadTodayHabits();
   }
 
   Future<void> _openSleepLog() async {
@@ -37,30 +37,33 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _openProfile() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen()));
+  }
+
   Future<void> _openHabitTracker() async {
     final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (_) => HabitTrackerScreen(
-          onSaved: () {
-            if (mounted) {
-              setState(() {
-                _habitEntries = _habitEntryStorage.load();
-              });
-            }
-          },
-        ),
-      ),
+      MaterialPageRoute<bool>(builder: (_) => const HabitTrackerScreen()),
     );
     if (saved == true && mounted) {
       setState(() {
-        _habitEntries = _habitEntryStorage.load();
+        _todayHabits = _loadTodayHabits();
       });
     }
   }
 
-  void _openProfile() {
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen()));
+  Future<HabitEntry?> _loadTodayHabits() async {
+    final entries = await _habitStorage.load();
+    final now = DateTime.now();
+    for (final entry in entries) {
+      if (entry.date.year == now.year &&
+          entry.date.month == now.month &&
+          entry.date.day == now.day) {
+        return entry;
+      }
+    }
+    return null;
   }
 
   String _formatDuration(Duration duration) {
@@ -150,10 +153,32 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 28),
         _WeeklyProgressCard(entries: weekLogs, formatDuration: _formatDuration),
         const SizedBox(height: 28),
-        Text('Latest habits', style: theme.textTheme.titleLarge),
+        Text('Today’s habits', style: theme.textTheme.titleLarge),
         const SizedBox(height: 14),
-        _LatestHabitSummary(future: _habitEntries),
-        const SizedBox(height: 28),
+        FutureBuilder<HabitEntry?>(
+          future: _todayHabits,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Text(
+                    'Today’s habits could not be loaded.',
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
+                ),
+              );
+            }
+            if (!snapshot.hasData &&
+                snapshot.connectionState != ConnectionState.done) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            return _HabitSummaryCard(log: snapshot.data);
+          },
+        ),
+        const SizedBox(height: 14),
         Text('Quick actions', style: theme.textTheme.titleLarge),
         const SizedBox(height: 14),
         _QuickActionCard(
@@ -164,17 +189,17 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 14),
         _QuickActionCard(
+          icon: Icons.checklist_rounded,
+          title: 'Track daily habits',
+          description: 'Record coffee, exercise, naps, and mobile use.',
+          onTap: _openHabitTracker,
+        ),
+        const SizedBox(height: 14),
+        _QuickActionCard(
           icon: Icons.account_circle_outlined,
           title: 'View profile',
           description: 'Update your personal details and photo.',
           onTap: _openProfile,
-        ),
-        const SizedBox(height: 14),
-        _QuickActionCard(
-          icon: Icons.track_changes_rounded,
-          title: 'Track daily habits',
-          description: 'Log coffee, exercise, naps, and mobile use.',
-          onTap: _openHabitTracker,
         ),
         const SizedBox(height: 28),
         Text('Small steps for better rest', style: theme.textTheme.titleLarge),
@@ -258,6 +283,98 @@ class _HomeScreenState extends State<HomeScreen> {
           },
         ),
       ),
+    );
+  }
+}
+
+class _HabitSummaryCard extends StatelessWidget {
+  const _HabitSummaryCard({required this.log});
+
+  final HabitEntry? log;
+
+  String _formatMinutes(int minutes) {
+    if (minutes == 0) return '0 min';
+    final hours = minutes ~/ 60;
+    final remainingMinutes = minutes % 60;
+    if (hours == 0) return '$remainingMinutes min';
+    if (remainingMinutes == 0) return '${hours}h';
+    return '${hours}h ${remainingMinutes}m';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (log == null) ...[
+              Text(
+                'No habits logged today yet.',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ] else ...[
+              _HabitSummaryRow(
+                icon: Icons.coffee_outlined,
+                label: 'Coffee',
+                value:
+                    '${log!.coffeeCups} ${log!.coffeeCups == 1 ? 'cup' : 'cups'}',
+              ),
+              const SizedBox(height: 14),
+              _HabitSummaryRow(
+                icon: Icons.directions_walk_rounded,
+                label: 'Exercise',
+                value: _formatMinutes(log!.exerciseMinutes),
+              ),
+              const SizedBox(height: 14),
+              _HabitSummaryRow(
+                icon: Icons.bedtime_outlined,
+                label: 'Daytime naps',
+                value: _formatMinutes(log!.napMinutes),
+              ),
+              const SizedBox(height: 14),
+              _HabitSummaryRow(
+                icon: Icons.phone_android_rounded,
+                label: 'Mobile usage',
+                value: _formatMinutes(log!.mobileMinutes),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HabitSummaryRow extends StatelessWidget {
+  const _HabitSummaryRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Row(
+      children: [
+        Icon(icon, size: 26, color: colors.secondary),
+        const SizedBox(width: 14),
+        Expanded(child: Text(label, style: theme.textTheme.bodyLarge)),
+        Text(value, style: theme.textTheme.titleMedium),
+      ],
     );
   }
 }
@@ -536,114 +653,6 @@ class _DisturbanceSummaryCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _LatestHabitSummary extends StatelessWidget {
-  const _LatestHabitSummary({required this.future});
-
-  final Future<List<HabitEntry>> future;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return FutureBuilder<List<HabitEntry>>(
-      future: future,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return Card(
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Text(
-                'Habit details could not be loaded.',
-                style: theme.textTheme.bodyLarge?.copyWith(color: colors.error),
-              ),
-            ),
-          );
-        }
-        if (!snapshot.hasData) {
-          return const Card(
-            child: SizedBox(
-              height: 72,
-              child: Center(child: CircularProgressIndicator()),
-            ),
-          );
-        }
-
-        final entries = snapshot.data!;
-        if (entries.isEmpty) {
-          return const Card(
-            child: Padding(
-              padding: EdgeInsets.all(18),
-              child: Text('Log today’s habits to start spotting patterns.'),
-            ),
-          );
-        }
-
-        final entry = entries.first;
-        return Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Latest entry · ${MaterialLocalizations.of(context).formatMediumDate(entry.date)}',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 18,
-                  runSpacing: 12,
-                  children: [
-                    _HabitMetric(
-                      icon: Icons.coffee_outlined,
-                      value: '${entry.coffeeCups} cups coffee',
-                    ),
-                    _HabitMetric(
-                      icon: Icons.directions_walk_rounded,
-                      value: '${entry.exerciseMinutes} min exercise',
-                    ),
-                    _HabitMetric(
-                      icon: Icons.bedtime_outlined,
-                      value: '${entry.napMinutes} min naps',
-                    ),
-                    _HabitMetric(
-                      icon: Icons.phone_android_rounded,
-                      value: '${entry.mobileMinutes} min mobile',
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _HabitMetric extends StatelessWidget {
-  const _HabitMetric({required this.icon, required this.value});
-
-  final IconData icon;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 22, color: colors.primary),
-        const SizedBox(width: 7),
-        Text(value, style: Theme.of(context).textTheme.bodyMedium),
-      ],
     );
   }
 }

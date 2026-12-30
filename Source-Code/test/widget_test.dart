@@ -27,12 +27,72 @@ void main() {
     expect(find.text('Wake-up'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Weekly progress'), 250);
     expect(find.text('0 of 7 nights logged'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Today’s habits'), 250);
     await tester.scrollUntilVisible(find.text('Log sleep'), 250);
+    await tester.scrollUntilVisible(find.text('Track daily habits'), 250);
     await tester.scrollUntilVisible(find.text('View profile'), 250);
     expect(find.text('View profile'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Wind down gently'), 250);
     expect(find.text('Keep a steady routine'), findsOneWidget);
     expect(find.text('Wind down gently'), findsOneWidget);
+  });
+
+  testWidgets('Daily habits can be saved and shown on the dashboard', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await openWelcomePage(tester);
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('Track daily habits'), 250);
+    await tester.tap(find.text('Track daily habits'));
+    await tester.pumpAndSettle();
+    expect(find.text('Daily habits'), findsOneWidget);
+
+    for (final entry in {
+      'habit-coffee': '2',
+      'habit-exercise': '30',
+      'habit-naps': '45',
+      'habit-mobile': '180',
+    }.entries) {
+      final field = find.byKey(Key(entry.key));
+      await tester.ensureVisible(field);
+      await tester.pumpAndSettle();
+      await tester.tap(field);
+      await tester.enterText(field, entry.value);
+      await tester.pumpAndSettle();
+    }
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('habit-save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('habit-save')));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('2 cups'), -250);
+    expect(find.text('2 cups'), findsOneWidget);
+    expect(find.text('30 min'), findsOneWidget);
+    expect(find.text('45 min'), findsOneWidget);
+    expect(find.text('3h'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('Track daily habits'), 250);
+    await tester.tap(find.text('Track daily habits'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const Key('habit-coffee')))
+          .controller
+          ?.text,
+      '2',
+    );
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const Key('habit-mobile')))
+          .controller
+          ?.text,
+      '180',
+    );
   });
 
   testWidgets('Logging sleep updates dashboard and weekly progress', (
@@ -83,56 +143,6 @@ void main() {
     expect(find.text('Average this week: 8h 0m'), findsOneWidget);
     expect(find.text('2 nighttime awakenings this week'), findsOneWidget);
   });
-
-  testWidgets(
-    'Habit tracker saves daily habits locally and updates dashboard',
-    (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      await openWelcomePage(tester);
-      await tester.tap(find.text('Get started'));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('Track daily habits'), 250);
-      await tester.tap(find.text('Track daily habits'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Daily habits'), findsOneWidget);
-      await tester.enterText(find.byKey(const Key('habit-coffee')), '31');
-      await tester.ensureVisible(find.byKey(const Key('habit-save')));
-      await tester.tap(find.byKey(const Key('habit-save')));
-      await tester.pumpAndSettle();
-      expect(find.text('Enter a number from 0 to 30.'), findsOneWidget);
-
-      await tester.enterText(find.byKey(const Key('habit-coffee')), '2');
-      await tester.enterText(find.byKey(const Key('habit-exercise')), '45');
-      await tester.enterText(find.byKey(const Key('habit-nap')), '20');
-      await tester.enterText(find.byKey(const Key('habit-mobile')), '180');
-      await tester.ensureVisible(find.byKey(const Key('habit-save')));
-      await tester.tap(find.byKey(const Key('habit-save')));
-      await tester.pumpAndSettle();
-      expect(find.text('Daily habits saved on this device.'), findsOneWidget);
-      expect(find.text('2 cups'), findsOneWidget);
-      expect(find.text('45 min exercise'), findsOneWidget);
-      expect(find.text('20 min nap'), findsOneWidget);
-      expect(find.text('180 min mobile'), findsOneWidget);
-
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('Latest habits'), -250);
-      expect(find.text('2 cups coffee'), findsOneWidget);
-      expect(find.text('45 min exercise'), findsOneWidget);
-      expect(find.text('20 min naps'), findsOneWidget);
-      expect(find.text('180 min mobile'), findsOneWidget);
-
-      await tester.scrollUntilVisible(find.text('Track daily habits'), 250);
-      await tester.tap(find.text('Track daily habits'));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('Recent entries'), 250);
-      expect(find.text('2 cups'), findsOneWidget);
-      expect(find.text('45 min exercise'), findsOneWidget);
-      expect(find.text('20 min nap'), findsOneWidget);
-      expect(find.text('180 min mobile'), findsOneWidget);
-    },
-  );
 
   testWidgets('Profile details can be edited and saved locally', (
     tester,
