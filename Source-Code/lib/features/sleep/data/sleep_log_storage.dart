@@ -3,10 +3,15 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SleepLog {
-  const SleepLog({required this.bedtime, required this.wakeUp});
+  const SleepLog({
+    required this.bedtime,
+    required this.wakeUp,
+    this.disturbanceCount = 0,
+  });
 
   final DateTime bedtime;
   final DateTime wakeUp;
+  final int disturbanceCount;
 
   Duration get duration => wakeUp.difference(bedtime);
 
@@ -17,8 +22,12 @@ class SleepLog {
 
     final bedtimeValue = value['bedtime'];
     final wakeUpValue = value['wakeUp'];
+    final disturbanceValue = value['disturbanceCount'] ?? 0;
     if (bedtimeValue is! String || wakeUpValue is! String) {
       throw const FormatException('Saved sleep log times are invalid.');
+    }
+    if (disturbanceValue is! int || disturbanceValue < 0) {
+      throw const FormatException('Saved sleep disturbance count is invalid.');
     }
 
     final bedtime = DateTime.tryParse(bedtimeValue);
@@ -27,12 +36,17 @@ class SleepLog {
       throw const FormatException('Saved sleep log times are invalid.');
     }
 
-    return SleepLog(bedtime: bedtime, wakeUp: wakeUp);
+    return SleepLog(
+      bedtime: bedtime,
+      wakeUp: wakeUp,
+      disturbanceCount: disturbanceValue,
+    );
   }
 
-  Map<String, String> toJson() => {
+  Map<String, Object> toJson() => {
     'bedtime': bedtime.toIso8601String(),
     'wakeUp': wakeUp.toIso8601String(),
+    'disturbanceCount': disturbanceCount,
   };
 }
 

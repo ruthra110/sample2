@@ -117,6 +117,10 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+        if (latestLog != null) ...[
+          const SizedBox(height: 14),
+          _DisturbanceSummaryCard(count: latestLog.disturbanceCount),
+        ],
         const SizedBox(height: 28),
         _WeeklyProgressCard(entries: weekLogs, formatDuration: _formatDuration),
         const SizedBox(height: 28),
@@ -125,7 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _QuickActionCard(
           icon: Icons.add_circle_outline_rounded,
           title: 'Log sleep',
-          description: 'Add your bedtime and wake-up time.',
+          description: 'Record sleep times and nighttime awakenings.',
           onTap: _openSleepLog,
         ),
         const SizedBox(height: 14),
@@ -339,6 +343,10 @@ class _WeeklyProgressCard extends StatelessWidget {
       0,
       (total, entry) => total + entry.duration.inMinutes,
     );
+    final totalDisturbances = loggedEntries.fold<int>(
+      0,
+      (total, entry) => total + entry.disturbanceCount,
+    );
     final averageDuration = loggedEntries.isEmpty
         ? null
         : Duration(minutes: totalMinutes ~/ loggedEntries.length);
@@ -416,6 +424,70 @@ class _WeeklyProgressCard extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
+            if (loggedEntries.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                '$totalDisturbances nighttime ${totalDisturbances == 1 ? 'awakening' : 'awakenings'} this week',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DisturbanceSummaryCard extends StatelessWidget {
+  const _DisturbanceSummaryCard({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 26,
+              backgroundColor: colors.secondaryContainer,
+              child: Icon(
+                Icons.notifications_active_outlined,
+                color: colors.secondary,
+                size: 28,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Nighttime awakenings',
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '$count ${count == 1 ? 'time' : 'times'}',
+                    style: theme.textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Based on the count you entered',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),

@@ -12,6 +12,8 @@ class SleepLogScreen extends StatefulWidget {
 
 class _SleepLogScreenState extends State<SleepLogScreen> {
   final _storage = SleepLogStorage();
+  final _formKey = GlobalKey<FormState>();
+  final _disturbanceController = TextEditingController(text: '0');
 
   DateTime _wakeUpDate = DateUtils.dateOnly(DateTime.now());
   TimeOfDay _selectedBedtime = const TimeOfDay(hour: 22, minute: 30);
@@ -60,6 +62,8 @@ class _SleepLogScreenState extends State<SleepLogScreen> {
   }
 
   Future<void> _saveLog() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
     var bedtime = _dateAtTime(_wakeUpDate, _selectedBedtime);
     final wakeUp = _dateAtTime(_wakeUpDate, _selectedWakeUp);
     if (!bedtime.isBefore(wakeUp)) {
@@ -75,7 +79,13 @@ class _SleepLogScreenState extends State<SleepLogScreen> {
 
     setState(() => _isSaving = true);
     try {
-      await _storage.save(SleepLog(bedtime: bedtime, wakeUp: wakeUp));
+      await _storage.save(
+        SleepLog(
+          bedtime: bedtime,
+          wakeUp: wakeUp,
+          disturbanceCount: int.parse(_disturbanceController.text),
+        ),
+      );
       if (mounted) Navigator.of(context).pop(true);
     } on PlatformException catch (error) {
       if (mounted) {
@@ -138,97 +148,132 @@ class _SleepLogScreenState extends State<SleepLogScreen> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
-            child: ListView(
-              padding: const EdgeInsets.all(24),
-              children: [
-                Text(
-                  'How did you sleep?',
-                  style: theme.textTheme.headlineMedium,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Enter your bedtime and wake-up time. The date is the morning you woke up.',
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 28),
-                OutlinedButton.icon(
-                  key: const Key('sleep-log-date'),
-                  onPressed: _chooseDate,
-                  icon: const Icon(Icons.calendar_today_outlined),
-                  label: Text(
-                    'Wake-up date: ${MaterialLocalizations.of(context).formatMediumDate(_wakeUpDate)}',
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Row(
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: _timePickerCard(
-                        label: 'Bedtime',
-                        time: _selectedBedtime,
-                        icon: Icons.bedtime_rounded,
-                        onTap: () => _chooseTime(
-                          initialTime: _selectedBedtime,
-                          onSelected: (time) => _selectedBedtime = time,
-                          helpText: 'Choose bedtime',
-                        ),
+                    Text(
+                      'How did you sleep?',
+                      style: theme.textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Enter your bedtime and wake-up time. The date is the morning you woke up.',
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: _timePickerCard(
-                        label: 'Wake-up',
-                        time: _selectedWakeUp,
-                        icon: Icons.wb_sunny_outlined,
-                        onTap: () => _chooseTime(
-                          initialTime: _selectedWakeUp,
-                          onSelected: (time) => _selectedWakeUp = time,
-                          helpText: 'Choose wake-up time',
+                    const SizedBox(height: 28),
+                    OutlinedButton.icon(
+                      key: const Key('sleep-log-date'),
+                      onPressed: _chooseDate,
+                      icon: const Icon(Icons.calendar_today_outlined),
+                      label: Text(
+                        'Wake-up date: ${MaterialLocalizations.of(context).formatMediumDate(_wakeUpDate)}',
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _timePickerCard(
+                            label: 'Bedtime',
+                            time: _selectedBedtime,
+                            icon: Icons.bedtime_rounded,
+                            onTap: () => _chooseTime(
+                              initialTime: _selectedBedtime,
+                              onSelected: (time) => _selectedBedtime = time,
+                              helpText: 'Choose bedtime',
+                            ),
+                          ),
                         ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: _timePickerCard(
+                            label: 'Wake-up',
+                            time: _selectedWakeUp,
+                            icon: Icons.wb_sunny_outlined,
+                            onTap: () => _chooseTime(
+                              initialTime: _selectedWakeUp,
+                              onSelected: (time) => _selectedWakeUp = time,
+                              helpText: 'Choose wake-up time',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    TextFormField(
+                      key: const Key('sleep-log-disturbances'),
+                      controller: _disturbanceController,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      textInputAction: TextInputAction.done,
+                      decoration: const InputDecoration(
+                        labelText: 'Times you woke during the night',
+                        helperText: 'Enter 0 if you slept through the night.',
+                        prefixIcon: Icon(Icons.notifications_active_outlined),
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (value) {
+                        final count = int.tryParse(value?.trim() ?? '');
+                        if (count == null || count < 0 || count > 99) {
+                          return 'Enter a number from 0 to 99.';
+                        }
+                        return null;
+                      },
+                    ),
+                    if (_durationError != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        _durationError!,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.error,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 28),
+                    SizedBox(
+                      height: 64,
+                      child: FilledButton.icon(
+                        key: const Key('sleep-log-save'),
+                        onPressed: _isSaving ? null : _saveLog,
+                        icon: _isSaving
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.save_outlined),
+                        label: Text(_isSaving ? 'Saving' : 'Save sleep log'),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Sleep logs are stored only on this device.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
-                if (_durationError != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    _durationError!,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.error,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 28),
-                SizedBox(
-                  height: 64,
-                  child: FilledButton.icon(
-                    key: const Key('sleep-log-save'),
-                    onPressed: _isSaving ? null : _saveLog,
-                    icon: _isSaving
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.save_outlined),
-                    label: Text(_isSaving ? 'Saving' : 'Save sleep log'),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Sleep logs are stored only on this device.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _disturbanceController.dispose();
+    super.dispose();
   }
 }
