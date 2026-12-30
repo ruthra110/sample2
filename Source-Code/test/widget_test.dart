@@ -84,6 +84,55 @@ void main() {
     expect(find.text('2 nighttime awakenings this week'), findsOneWidget);
   });
 
+  testWidgets('Habit tracker saves daily habits locally and updates dashboard', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await openWelcomePage(tester);
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Track daily habits'), 250);
+    await tester.tap(find.text('Track daily habits'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Daily habits'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('habit-coffee')), '31');
+    await tester.ensureVisible(find.byKey(const Key('habit-save')));
+    await tester.tap(find.byKey(const Key('habit-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a number from 0 to 30.'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('habit-coffee')), '2');
+    await tester.enterText(find.byKey(const Key('habit-exercise')), '45');
+    await tester.enterText(find.byKey(const Key('habit-nap')), '20');
+    await tester.enterText(find.byKey(const Key('habit-mobile')), '180');
+    await tester.ensureVisible(find.byKey(const Key('habit-save')));
+    await tester.tap(find.byKey(const Key('habit-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Daily habits saved on this device.'), findsOneWidget);
+    expect(find.text('2 cups'), findsOneWidget);
+    expect(find.text('45 min exercise'), findsOneWidget);
+    expect(find.text('20 min nap'), findsOneWidget);
+    expect(find.text('180 min mobile'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Latest habits'), -250);
+    expect(find.text('2 cups coffee'), findsOneWidget);
+    expect(find.text('45 min exercise'), findsOneWidget);
+    expect(find.text('20 min naps'), findsOneWidget);
+    expect(find.text('180 min mobile'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('Track daily habits'), 250);
+    await tester.tap(find.text('Track daily habits'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Recent entries'), 250);
+    expect(find.text('2 cups'), findsOneWidget);
+    expect(find.text('45 min exercise'), findsOneWidget);
+    expect(find.text('20 min nap'), findsOneWidget);
+    expect(find.text('180 min mobile'), findsOneWidget);
+  });
+
   testWidgets('Profile details can be edited and saved locally', (
     tester,
   ) async {

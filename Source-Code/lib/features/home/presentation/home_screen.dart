@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../habits/data/habit_entry_storage.dart';
+import '../../habits/presentation/habit_tracker_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../sleep/data/sleep_log_storage.dart';
 import '../../sleep/presentation/sleep_log_screen.dart';
@@ -13,12 +15,15 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _sleepLogStorage = SleepLogStorage();
+  final _habitEntryStorage = HabitEntryStorage();
   late Future<List<SleepLog>> _sleepLogs;
+  late Future<List<HabitEntry>> _habitEntries;
 
   @override
   void initState() {
     super.initState();
     _sleepLogs = _sleepLogStorage.load();
+    _habitEntries = _habitEntryStorage.load();
   }
 
   Future<void> _openSleepLog() async {
@@ -28,6 +33,27 @@ class _HomeScreenState extends State<HomeScreen> {
     if (saved == true && mounted) {
       setState(() {
         _sleepLogs = _sleepLogStorage.load();
+      });
+    }
+  }
+
+  Future<void> _openHabitTracker() async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => HabitTrackerScreen(
+          onSaved: () {
+            if (mounted) {
+              setState(() {
+                _habitEntries = _habitEntryStorage.load();
+              });
+            }
+          },
+        ),
+      ),
+    );
+    if (saved == true && mounted) {
+      setState(() {
+        _habitEntries = _habitEntryStorage.load();
       });
     }
   }
@@ -124,6 +150,10 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 28),
         _WeeklyProgressCard(entries: weekLogs, formatDuration: _formatDuration),
         const SizedBox(height: 28),
+        Text('Latest habits', style: theme.textTheme.titleLarge),
+        const SizedBox(height: 14),
+        _LatestHabitSummary(future: _habitEntries),
+        const SizedBox(height: 28),
         Text('Quick actions', style: theme.textTheme.titleLarge),
         const SizedBox(height: 14),
         _QuickActionCard(
@@ -138,6 +168,13 @@ class _HomeScreenState extends State<HomeScreen> {
           title: 'View profile',
           description: 'Update your personal details and photo.',
           onTap: _openProfile,
+        ),
+        const SizedBox(height: 14),
+        _QuickActionCard(
+          icon: Icons.track_changes_rounded,
+          title: 'Track daily habits',
+          description: 'Log coffee, exercise, naps, and mobile use.',
+          onTap: _openHabitTracker,
         ),
         const SizedBox(height: 28),
         Text('Small steps for better rest', style: theme.textTheme.titleLarge),
@@ -499,6 +536,116 @@ class _DisturbanceSummaryCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _LatestHabitSummary extends StatelessWidget {
+  const _LatestHabitSummary({required this.future});
+
+  final Future<List<HabitEntry>> future;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return FutureBuilder<List<HabitEntry>>(
+      future: future,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Text(
+                'Habit details could not be loaded.',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: colors.error,
+                ),
+              ),
+            ),
+          );
+        }
+        if (!snapshot.hasData) {
+          return const Card(
+            child: SizedBox(
+              height: 72,
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          );
+        }
+
+        final entries = snapshot.data!;
+        if (entries.isEmpty) {
+          return const Card(
+            child: Padding(
+              padding: EdgeInsets.all(18),
+              child: Text('Log today’s habits to start spotting patterns.'),
+            ),
+          );
+        }
+
+        final entry = entries.first;
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Latest entry · ${MaterialLocalizations.of(context).formatMediumDate(entry.date)}',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 18,
+                  runSpacing: 12,
+                  children: [
+                    _HabitMetric(
+                      icon: Icons.coffee_outlined,
+                      value: '${entry.coffeeCups} cups coffee',
+                    ),
+                    _HabitMetric(
+                      icon: Icons.directions_walk_rounded,
+                      value: '${entry.exerciseMinutes} min exercise',
+                    ),
+                    _HabitMetric(
+                      icon: Icons.bedtime_outlined,
+                      value: '${entry.napMinutes} min naps',
+                    ),
+                    _HabitMetric(
+                      icon: Icons.phone_android_rounded,
+                      value: '${entry.mobileMinutes} min mobile',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _HabitMetric extends StatelessWidget {
+  const _HabitMetric({required this.icon, required this.value});
+
+  final IconData icon;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 22, color: colors.primary),
+        const SizedBox(width: 7),
+        Text(value, style: Theme.of(context).textTheme.bodyMedium),
+      ],
     );
   }
 }
