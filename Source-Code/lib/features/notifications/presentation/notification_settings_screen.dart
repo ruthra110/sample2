@@ -5,7 +5,9 @@ import '../data/reminder_settings_storage.dart';
 import '../data/sleep_notification_service.dart';
 
 class NotificationSettingsScreen extends StatefulWidget {
-  const NotificationSettingsScreen({super.key});
+  const NotificationSettingsScreen({super.key, this.scheduler});
+
+  final SleepReminderScheduler? scheduler;
 
   @override
   State<NotificationSettingsScreen> createState() =>
@@ -15,7 +17,7 @@ class NotificationSettingsScreen extends StatefulWidget {
 class _NotificationSettingsScreenState
     extends State<NotificationSettingsScreen> {
   final _storage = ReminderSettingsStorage();
-  final _notificationService = SleepNotificationService.instance;
+  late final SleepReminderScheduler _notificationService;
   late Future<SleepReminderSettings> _settingsFuture;
   SleepReminderSettings? _settings;
   bool _isUpdating = false;
@@ -23,7 +25,15 @@ class _NotificationSettingsScreenState
   @override
   void initState() {
     super.initState();
-    _settingsFuture = _storage.load();
+    _notificationService =
+        widget.scheduler ?? SleepNotificationService.instance;
+    _settingsFuture = _loadSettings();
+  }
+
+  Future<SleepReminderSettings> _loadSettings() async {
+    final settings = await _storage.load();
+    _settings = settings;
+    return settings;
   }
 
   Future<void> _updateSettings(
@@ -258,7 +268,7 @@ class _NotificationSettingsScreenState
                       FilledButton(
                         onPressed: () {
                           setState(() {
-                            _settingsFuture = _storage.load();
+                            _settingsFuture = _loadSettings();
                           });
                         },
                         child: const Text('Try again'),
@@ -273,7 +283,7 @@ class _NotificationSettingsScreenState
             }
 
             final settings = _settings ?? snapshot.data!;
-            if (!SleepNotificationService.isSupported) {
+            if (!_notificationService.isSupported) {
               return Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),

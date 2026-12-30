@@ -5,8 +5,35 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sleep_pilot/app.dart';
 import 'package:sleep_pilot/features/habits/data/habit_entry_storage.dart';
 import 'package:sleep_pilot/features/notifications/data/reminder_settings_storage.dart';
+import 'package:sleep_pilot/features/notifications/data/sleep_notification_service.dart';
+import 'package:sleep_pilot/features/notifications/presentation/notification_settings_screen.dart';
 import 'package:sleep_pilot/features/sleep/data/sleep_log_storage.dart';
 import 'package:sleep_pilot/features/tips/domain/sleep_tip_content.dart';
+
+class _FakeSleepReminderScheduler implements SleepReminderScheduler {
+  _FakeSleepReminderScheduler({this.permissionGranted = true});
+
+  final bool permissionGranted;
+  SleepReminderSettings? appliedSettings;
+  int permissionRequests = 0;
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<bool> requestPermission() async {
+    permissionRequests++;
+    return permissionGranted;
+  }
+
+  @override
+  Future<void> applySettings(SleepReminderSettings settings) async {
+    appliedSettings = settings;
+  }
+}
 
 void main() {
   Future<void> openWelcomePage(WidgetTester tester) async {
@@ -36,6 +63,8 @@ void main() {
     await tester.scrollUntilVisible(find.text('Track daily habits'), 250);
     await tester.scrollUntilVisible(find.text('View profile'), 250);
     expect(find.text('View profile'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Notifications'), 250);
+    expect(find.text('Notifications'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Wind down gently'), 250);
     expect(find.text('Keep a steady routine'), findsOneWidget);
     expect(find.text('Wind down gently'), findsOneWidget);
@@ -349,13 +378,10 @@ void main() {
       expect(settings.wakeUpEnabled, isFalse);
       expect(settings.dailyTipEnabled, isFalse);
 
-      await openWelcomePage(tester);
-      await tester.tap(find.text('Get started'));
-      await tester.pumpAndSettle();
-      final notifications = find.byKey(const Key('home-notification-settings'));
-      await tester.scrollUntilVisible(notifications, 250);
-      await tester.ensureVisible(notifications);
-      await tester.tap(notifications);
+      final scheduler = _FakeSleepReminderScheduler();
+      await tester.pumpWidget(
+        MaterialApp(home: NotificationSettingsScreen(scheduler: scheduler)),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('9:30 PM'), findsOneWidget);
@@ -371,8 +397,35 @@ void main() {
           isFalse,
         );
       }
+
+      await tester.tap(find.byKey(const Key('notification-bedtime-toggle')));
+      await tester.pumpAndSettle();
+      expect(scheduler.permissionRequests, 1);
+      expect(scheduler.appliedSettings?.bedtimeEnabled, isTrue);
+      expect((await ReminderSettingsStorage().load()).bedtimeEnabled, isTrue);
     },
   );
+
+  testWidgets('Denied notification permission leaves reminder disabled', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final scheduler = _FakeSleepReminderScheduler(permissionGranted: false);
+    await tester.pumpWidget(
+      MaterialApp(home: NotificationSettingsScreen(scheduler: scheduler)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('notification-bedtime-toggle')));
+    await tester.pumpAndSettle();
+
+    expect(scheduler.appliedSettings, isNull);
+    expect((await ReminderSettingsStorage().load()).bedtimeEnabled, isFalse);
+    expect(
+      find.textContaining('Notifications are not allowed'),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('Profile details can be edited and saved locally', (
     tester,

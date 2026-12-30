@@ -4,10 +4,17 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
-import '../../tips/domain/sleep_tip_content.dart';
 import 'reminder_settings_storage.dart';
 
-class SleepNotificationService {
+abstract interface class SleepReminderScheduler {
+  bool get isSupported;
+
+  Future<void> initialize();
+  Future<bool> requestPermission();
+  Future<void> applySettings(SleepReminderSettings settings);
+}
+
+class SleepNotificationService implements SleepReminderScheduler {
   SleepNotificationService._();
 
   static final instance = SleepNotificationService._();
@@ -16,12 +23,14 @@ class SleepNotificationService {
   static const wakeUpNotificationId = 1102;
   static const dailyTipNotificationId = 1103;
 
-  static bool get isSupported =>
+  @override
+  bool get isSupported =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _isInitialized = false;
 
+  @override
   Future<void> initialize() async {
     if (!isSupported) {
       throw UnsupportedError('Scheduled reminders are supported on Android.');
@@ -47,6 +56,7 @@ class SleepNotificationService {
     _isInitialized = true;
   }
 
+  @override
   Future<bool> requestPermission() async {
     final androidPlugin = _plugin
         .resolvePlatformSpecificImplementation<
@@ -58,6 +68,7 @@ class SleepNotificationService {
     return await androidPlugin.requestNotificationsPermission() ?? true;
   }
 
+  @override
   Future<void> applySettings(SleepReminderSettings settings) async {
     if (!_isInitialized) {
       throw StateError('Initialize notifications before scheduling reminders.');

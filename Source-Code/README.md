@@ -41,6 +41,7 @@ a medical assessment.
 The sleep tips screen displays a tip that changes daily and a flexible evening
 routine.
 Bedtime, wake-up, and daily sleep tip notifications are opt-in and scheduled
-locally on Android.
+locally on Android. Default times are 9:30 PM, 6:30 AM, and 9:00 AM; Android
+may delay delivery slightly to conserve battery.
 Daily habit entries are stored locally and can be updated for the current day.
 
