@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'auth_validators.dart';
+
 class RegistrationScreen extends StatefulWidget {
   const RegistrationScreen({super.key});
 
@@ -101,14 +103,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         'Email address',
                         Icons.email_outlined,
                       ),
-                      validator: (value) {
-                        final email = value?.trim() ?? '';
-                        if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                            .hasMatch(email)) {
-                          return 'Enter a valid email address.';
-                        }
-                        return null;
-                      },
+                      validator: validateEmail,
                     ),
                     const SizedBox(height: 18),
                     TextFormField(

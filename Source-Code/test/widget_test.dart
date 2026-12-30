@@ -32,10 +32,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Email address'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
+    final passwordTextField = find.descendant(
+      of: find.byKey(const Key('login-password')),
+      matching: find.byType(TextField),
+    );
+    expect(tester.widget<TextField>(passwordTextField).obscureText, isTrue);
+    await tester.tap(find.byTooltip('Show password'));
+    await tester.pump();
+    expect(tester.widget<TextField>(passwordTextField).obscureText, isFalse);
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a valid email address.'), findsOneWidget);
+    expect(find.text('Enter your password.'), findsOneWidget);
     expect(
       find.text(
-        'Account sign-in is not connected yet. Your details will not be sent.',
+        'Authentication is not connected. Your credentials will not be sent or saved.',
       ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Forgot password validates email and reports unavailable reset', (
+    tester,
+  ) async {
+    await openWelcomePage(tester);
+    await tester.tap(find.text('Log in'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reset password'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('reset-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a valid email address.'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('reset-email')),
+      'ruth@example.com',
+    );
+    await tester.tap(find.byKey(const Key('reset-submit')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Password reset is not connected. No reset email was sent.'),
       findsOneWidget,
     );
   });
