@@ -85,13 +85,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.next,
                       decoration: _decoration('Age', Icons.cake_outlined),
-                      validator: (value) {
-                        final age = int.tryParse(value?.trim() ?? '');
-                        if (age == null || age < 1) {
-                          return 'Enter a valid age.';
-                        }
-                        return null;
-                      },
+                      validator: validateAge,
                     ),
                     const SizedBox(height: 18),
                     TextFormField(
@@ -115,16 +109,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         'Phone number',
                         Icons.phone_outlined,
                       ),
-                      validator: (value) {
-                        final phone = value?.trim() ?? '';
-                        final digits = phone.replaceAll(RegExp(r'\D'), '');
-                        if (!RegExp(r'^\+?[0-9\s().-]+$').hasMatch(phone) ||
-                            digits.length < 7 ||
-                            digits.length > 15) {
-                          return 'Enter a valid phone number.';
-                        }
-                        return null;
-                      },
+                      validator: validatePhoneNumber,
                     ),
                     const SizedBox(height: 18),
                     TextFormField(

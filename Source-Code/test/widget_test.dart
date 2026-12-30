@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sleep_pilot/app.dart';
 
 void main() {
@@ -24,6 +25,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Keep a steady routine'), findsOneWidget);
     expect(find.text('Wind down gently'), findsOneWidget);
+  });
+
+  testWidgets('Profile details can be edited and saved locally', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await openWelcomePage(tester);
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Profile'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your profile'), findsOneWidget);
+    expect(find.text('Not provided'), findsNWidgets(4));
+    await tester.tap(find.byKey(const Key('profile-edit')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('profile-name')),
+      'Ruth Example',
+    );
+    await tester.enterText(find.byKey(const Key('profile-age')), '72');
+    await tester.enterText(
+      find.byKey(const Key('profile-email')),
+      'ruth@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const Key('profile-phone')),
+      '+1 (555) 234-5678',
+    );
+    await tester.ensureVisible(find.byKey(const Key('profile-save')));
+    await tester.tap(find.byKey(const Key('profile-save')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ruth Example'), findsOneWidget);
+    expect(find.text('72 years'), findsOneWidget);
+    expect(find.text('ruth@example.com'), findsOneWidget);
+    expect(find.text('+1 (555) 234-5678'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ruth Example'), findsOneWidget);
   });
 
   testWidgets('Log in opens an honest login form preview', (tester) async {

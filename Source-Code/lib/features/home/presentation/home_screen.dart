@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../profile/presentation/profile_screen.dart';
+
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -23,6 +25,17 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
         title: const Text('Sleep Pilot'),
+        actions: [
+          IconButton(
+            tooltip: 'Profile',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
+              );
+            },
+            icon: const Icon(Icons.account_circle_outlined, size: 30),
+          ),
+        ],
       ),
       body: SafeArea(
         child: ListView(
